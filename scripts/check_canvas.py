@@ -1,4 +1,4 @@
-"""Real Chromium: eight directions, twenty-four diagrams, two layouts, local media export."""
+"""Real Chromium: eight directions, twenty-seven diagrams, two layouts, local media export."""
 import sys,json,tempfile,os,subprocess
 import imageio_ffmpeg
 from pathlib import Path
@@ -9,7 +9,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'studio'))
 from renderer_canvas import canvas_page,payload_for
 from renderer import render
 from scene_actions import VISUALS
-from lemo_math import gear_points,mesh_angle,explode_of
+from lemo_math import gear_points,mesh_angle,explode_of,ik_point,fold_scale
 from batches import BatchRequest,validate_batch
 from social_assets import make_thumbnail
 
@@ -29,6 +29,10 @@ with tempfile.TemporaryDirectory() as tmp:
     assert np.allclose(actual['points'],gear_points(350,370,24,10,.4))
     assert np.isclose(actual['angle'],mesh_angle(.4,24,16,[350,370],[550,370]))
     assert np.allclose(actual['explode'],[explode_of('big',p) for p in [0,.4,1]])
+    physical=page.evaluate("""async()=>{const m=await import('./vendor/lemo/motion.js');return {elbow:m.ik([250,300,0],[650,320,0],220,220,[0,-1,0]),fold:[0,.25,.5,.75,1].map(p=>m.foldS(p)),curve:m.noodle([160,350],[500,520],22,16,22)};}""")
+    assert np.allclose(physical['elbow'],ik_point([250,300,0],[650,320,0],220,220,[0,-1,0]))
+    assert np.allclose(physical['fold'],[fold_scale(p) for p in [0,.25,.5,.75,1]])
+    assert np.isfinite(physical['curve']).all()
     for i,kind in enumerate(kinds):
      shots=[]
      for dt in [.45,2.8]:
@@ -38,7 +42,7 @@ with tempfile.TemporaryDirectory() as tmp:
       assert bounds and all(b['x0']>=0 and b['y0']>=0 and b['x1']<=w and b['y1']<=h for b in bounds),(theme,aspect,kind,bounds)
       shots.append(page.screenshot(type='jpeg'))
      assert shots[0]!=shots[1],(theme,kind)
-    for kind in ['marker','reroute','conveyor']:
+    for kind in ['marker','reroute','conveyor','unfold','grasp','elastic']:
      t=kinds.index(kind)*5+2.8
      page.evaluate('t=>window.render(t)',t);first=page.screenshot(type='jpeg')
      page.evaluate('window.render(0)');page.evaluate('t=>window.render(t)',t)
@@ -55,4 +59,4 @@ with tempfile.TemporaryDirectory() as tmp:
    pcm=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-i',str(out/'Video.mp4'),'-vn','-f','s16le','-ac','1','-ar','24000','pipe:1'],creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
    assert len(pcm)>20000 and np.max(np.abs(np.frombuffer(pcm,dtype=np.int16).astype(float)))>650
   assert progress[-1]==100 and progress==sorted(progress)
-  print('OK:',theme,'aliases, 24 diagrams, 2 formats, text bounds, motion, thumbnails, H.264/AAC',flush=True)
+  print('OK:',theme,'aliases, 27 diagrams, 2 formats, text bounds, motion, thumbnails, H.264/AAC',flush=True)

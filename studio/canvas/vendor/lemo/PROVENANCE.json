@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/lemomo-ai/lemo-opuscar",
   "revision": "439b98af08b04400f8fd8a8dd19cd773c0c96532",
-  "modification": "Original lib.js, engine.js and kit.js unchanged except copyright header. mechanics.js contains attributed excerpts; see per-file details. No upstream prompts, films, music, fonts or voice tracks.",
+  "modification": "Original lib.js, engine.js and kit.js unchanged except copyright header. Other modules contain attributed excerpts; see per-file details and adaptations. No upstream prompts, films, music, fonts or voice tracks.",
   "files": {
     "engine.js": {
       "source": "styles/isometric-picture-book/demo/engine.js",
@@ -64,6 +64,44 @@
       "license": "MIT",
       "modification": "Extracted geometry/animation functions and changed imports to local lib.js. No film timeline, text, map, assets or prompts.",
       "adapted_sha256": "4bddc3b7140c835a3651492e18880cbdf40d170a07ef0cc70390d7a78ccb455f"
+    },
+    "motion.js": {
+      "sources": [
+        {
+          "source": "styles/instruction-manual/demo/rig.js",
+          "sha256": "8593bcb217b74c68b31a085469024dc41a9f9e020efe4f98aaa2b6a0ae05b3a7"
+        },
+        {
+          "source": "styles/instruction-manual/demo/iso.js",
+          "sha256": "184b492bfada57b79b3f49cba9bfa67e9b0532718e62e7b34e7643b2e07b525c"
+        },
+        {
+          "source": "styles/rubber-hose/demo/toon.js",
+          "sha256": "95ef47209d3ea05bec786e5839a94b1320459f3eb0b4aca4297b3f8643b98202"
+        },
+        {
+          "source": "styles/papercut-red/demo/fold.js",
+          "sha256": "a109c8a9c91f6254854d1c5e9972f781ef3b8de96666b69389aeb46df1a03134"
+        }
+      ],
+      "functions": [
+        "ik",
+        "add3",
+        "sub3",
+        "mul3",
+        "dot3",
+        "len3",
+        "norm3",
+        "arc",
+        "quad",
+        "noodle",
+        "flapM",
+        "foldS"
+      ],
+      "license": "MIT",
+      "modification": "Extracted standalone vector, IK, curve and fold maths. Imports use local lib.js. Removed characters, renderer state, textures, timeline and film assets.",
+      "adapted_sha256": "29b5c3e3c620b255073ac4c24ab2e4a550c0151ea492a3ba222de8b7da1a7cc5",
+      "python_port": "studio/lemo_math.py: ik_point and fold_scale; Pillow elastic band uses a simplified quadratic stroke."
     }
   },
   "adaptations": [

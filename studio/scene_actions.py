@@ -2,14 +2,14 @@
 import math,re,unicodedata
 from PIL import Image,ImageDraw
 import motion as m
-from lemo_math import gear_points,mesh_angle,explode_of
+from lemo_math import gear_points,mesh_angle,explode_of,ik_point,fold_scale
 
-ACTIONS=('handoff','branch','repair','reveal','balance','bridge','domino','orbit','stack','spotlight','mechanism','exploded','workshop','marker','reroute','conveyor')
+ACTIONS=('handoff','branch','repair','reveal','balance','bridge','domino','orbit','stack','spotlight','mechanism','exploded','workshop','marker','reroute','conveyor','unfold','grasp','elastic')
 VISUALS=('flow','cycle','compare','steps','target','people','chart','question',*ACTIONS)
 
 def plan_actions(scenes):
     """Choose supported actions from the narrative, not from random decoration."""
-    rules=[('marker',r'dessin|trac|schema|esquiss'),('reroute',r'obstacle|contourn|detour|bloqu'),('conveyor',r'traitement|transform|convoy|automat'),('repair',r'corrig|repar|resou|retabl|restaur'),('branch',r'\bsi\b|choisi|choix|alternative|selon'),
+    rules=[('unfold',r'depli|revel|ouvrir|decouvr'),('grasp',r'saisir|saisit|attrap|robot|depos'),('elastic',r'absor|amorti|resilien|souples|elastic'),('marker',r'dessin|trac|schema|esquiss'),('reroute',r'obstacle|contourn|detour|bloqu'),('conveyor',r'traitement|transform|convoy|automat'),('repair',r'corrig|repar|resou|retabl|restaur'),('branch',r'\bsi\b|choisi|choix|alternative|selon'),
            ('handoff',r'transmet|partag|pass.*relais|echang|confie|collabor'),('reveal',r'observ|inspect|detail|diagnost|identif|examin|journal'),
            ('mechanism',r'engren|mecan|coordin|synchron'),('exploded',r'composant|decompos|assembl|architecture'),('workshop',r'manipul|soulev|atelier|deplac'),
            ('bridge',r'reli|connect|lien|pont'),('domino',r'consequence|declench|cascade|impact'),
@@ -23,7 +23,7 @@ def plan_actions(scenes):
         matches=[kind for kind,pattern in rules if re.search(pattern,text)]
         if i==len(scenes)-1:selected='question'
         else:
-            preferred=[*matches,original,'reveal','spotlight','flow','people','steps','stack','orbit','compare','target','bridge','cycle','domino','chart','balance','branch','handoff','repair','mechanism','exploded','workshop','marker','reroute','conveyor']
+            preferred=[*matches,original,'reveal','spotlight','flow','people','steps','stack','orbit','compare','target','bridge','cycle','domino','chart','balance','branch','handoff','repair','mechanism','exploded','workshop','marker','reroute','conveyor','unfold','grasp','elastic']
             selected=next(kind for kind in preferred if kind in VISUALS and kind not in used)
         scene['visual']=selected;used.add(selected)
         if selected!=original:changes.append({'plan':i+1,'before':original,'after':selected,'reason':'Action narrative disponible, sans répétition dans la vidéo'})
@@ -91,6 +91,43 @@ def draw_action(film,k,u):
         dot(x,y+r*.3,18,c[1]);d.line((x,y-r*.1,x,y+r*.05),fill=c[1],width=5)
         label(labels[0],250,110,400);label(labels[1],520,650,720)
         if len(labels)>2:label(labels[2],260,590,300)
+    elif kind=='unfold':
+        box(260,230,240,300,c[1]);scale=-fold_scale(p);x=500+240*scale
+        if abs(scale)>.001:box(min(500,x),230,abs(x-500),300,c[1] if scale<0 else c[0])
+        d.line((500,230,500,530),fill=ink,width=4)
+        if p>.65:
+            q=m.ease((p-.65)/.27);path=[(550,370),(590,410),(680,310)];distance=q*(math.dist(path[0],path[1])+math.dist(path[1],path[2]));drawn=[path[0]]
+            for aa,bb in zip(path,path[1:]):
+                length=math.dist(aa,bb);t=min(1,distance/length);drawn.append((m.mix(aa[0],bb[0],t),m.mix(aa[1],bb[1],t)))
+                if distance<=length:break
+                distance-=length
+            d.line(drawn,fill=ink,width=10)
+        label(labels[0],280,640);label(labels[1],730,640)
+        if len(labels)>2:label(labels[2],500,100,750)
+    elif kind=='grasp':
+        reach=m.ease(p/.25);carry=m.ease((p-.3)/.5);release=m.ease((p-.85)/.15)
+        wrist=[m.mix(m.mix(400,350,reach),650,carry)-90*release,m.mix(m.mix(270,440,reach),320,carry)-70*release,0];shoulder=[250,300,0];elbow=ik_point(shoulder,wrist,220,220,[0,-1,0])
+        d.line((120,610,900,610),fill=ink,width=4);box(170,540,160,70,c[1]);d.line((250,540,250,300),fill=ink,width=16)
+        d.line([tuple(shoulder[:2]),tuple(elbow[:2]),tuple(wrist[:2])],fill=c[0],width=22,joint='curve')
+        for x,y,_ in [shoulder,elbow,wrist]:d.ellipse((x-17,y-17,x+17,y+17),outline=ink,width=6)
+        gap=55-15*m.ease((p-.22)/.08)+15*release
+        d.line((wrist[0]-gap,wrist[1],wrist[0]+gap,wrist[1]),fill=ink,width=6)
+        for direction in [-1,1]:d.line((wrist[0]+direction*gap,wrist[1],wrist[0]+direction*gap,wrist[1]+35),fill=ink,width=6)
+        box(610,380,180,25,c[1]);box(290,500,120,20,c[1])
+        for x,top in [(640,405),(760,405),(310,520),(390,520)]:d.line((x,top,x,610),fill=ink,width=6)
+        x=350+300*carry;y=470-120*carry;box(x-35,y-30,70,60,c[1])
+        label(labels[0],300,700);label(labels[1],760,700)
+        if len(labels)>2:label(labels[2],500,30,750)
+    elif kind=='elastic':
+        load=m.ease(p/.4);r=max(0,min(1,(p-.45)/.55));drop=130*load*(1-r)+35*math.sin(r*math.pi*3)*math.exp(-r*4);center=(500,390+drop)
+        box(100,300,60,230);box(840,300,60,230)
+        for aa,bb,bend in [((160,350),center,22),(center,(840,350),-22)]:
+            dx=bb[0]-aa[0];dy=bb[1]-aa[1];length=math.hypot(dx,dy);control=((aa[0]+bb[0])/2-dy/length*bend,(aa[1]+bb[1])/2+dx/length*bend)
+            points=[((1-t)**2*aa[0]+2*(1-t)*t*control[0]+t*t*bb[0],(1-t)**2*aa[1]+2*(1-t)*t*control[1]+t*t*bb[1]) for t in [j/30 for j in range(31)]]
+            d.line(points,fill=c[0],width=20,joint='curve')
+        d.line((500,center[1],500,center[1]+50),fill=ink,width=7);box(450,center[1]+50,100,80,c[1])
+        label(labels[0],230,690);label(labels[1],770,690)
+        if len(labels)>2:label(labels[2],500,110,750)
     elif kind in ('marker','reroute'):
         points=[(170,480),(310,350),(440,400),(610,220),(800,280)] if kind=='marker' else [(300,400),(410,230),(630,230),(740,400),(870,400)]
         q=p-math.sin(math.tau*p)/math.tau*.8 if kind=='marker' else m.ease((p-.2)/.75)

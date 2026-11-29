@@ -62,9 +62,9 @@ Source figée : [Lemo-Opuscar, révision 439b98af](https://github.com/lemomo-ai/
 Aucun guide Markdown, prompt STYLE.md, film, personnage Clawd, musique, police ou piste de voix du projet source n'est redistribué. Les présentes règles sont rédigées pour Bobine. Consulter [les notices tierces](../../THIRD_PARTY_NOTICES.md).
 
 
-## Seize scènes d’action communes
+## Dix-neuf scènes d’action communes
 
-Les douze directions acceptent vingt-quatre compositions au total. Les seize compositions d’action ne sont pas des directions supplémentaires : elles utilisent les couleurs et la typographie de la charte choisie.
+Les douze directions acceptent vingt-sept compositions au total. Les dix-neuf compositions d’action ne sont pas des directions supplémentaires : elles utilisent les couleurs et la typographie de la charte choisie.
 
 - `handoff` : deux personnages se transmettent un objet.
 - `branch` : un objet parcourt un embranchement illustratif, sans prétendre calculer une décision.
@@ -99,3 +99,12 @@ Ces animations restent dans le catalogue commun et respectent l’unicité par v
 - `conveyor` : des rouleaux tournent, un objet traverse une station et change de forme à la sortie. Les rouleaux et leurs rayons sont portés de `belt2` (Assembly Line Diagram), du SVG vers Canvas/Pillow. Le reste de la scène est propre à Bobine.
 
 Les quatre directions Pillow ont une adaptation des mêmes actions avec un tracé simplifié. Les sources MIT et leurs modifications sont consignées dans le manifeste de provenance. Les tests couvrent les 24 compositions, les 12 directions et les 2 formats ; ils vérifient aussi que revenir au même instant donne la même image pour ces trois actions Canvas.
+
+
+### Troisième lot Lemo : déplier, saisir et amortir
+
+- `unfold` : une feuille s’ouvre autour d’un pli puis révèle un symbole. La projection du volet (`flapM`) et son évolution (`foldS`) sont extraites de Papercut Red ; aucun motif ou personnage original n’est repris.
+- `grasp` : un bras articulé prend un objet sur un support, le transporte puis le pose sur un second support. Le calcul de coude `ik` vient d’Instruction Manual, avec ses opérations vectorielles. Les longueurs des segments et la trajectoire de la pince sont définies pour Bobine.
+- `elastic` : une liaison courbe reçoit une charge, se déforme puis revient au repos. La géométrie `noodle`, avec ses auxiliaires `quad` et `arc`, est extraite de Rubber Hose. Le mouvement est une illustration amortie, pas une simulation mécanique.
+
+Les quatre directions Pillow utilisent les calculs de pliage et d’articulation portés en Python, et un trait quadratique simplifié pour la liaison élastique. Les tests comparent les calculs Python/JavaScript, vérifient les 27 compositions dans les 12 directions et les deux formats et contrôlent le retour au même instant des scènes Canvas. L’unicité par vidéo est conservée ; la limite actuelle reste 16 plans, même si le catalogue est plus large.
