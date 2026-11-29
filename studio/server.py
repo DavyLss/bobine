@@ -1,6 +1,6 @@
 """Local-only video studio. Run with the project's existing Python environment."""
 from pathlib import Path
-import copy,json,os,queue,re,signal,subprocess,sys,threading,time,uuid
+import copy,json,os,queue,re,signal,subprocess,sys,threading,time,uuid,hashlib
 from contextlib import asynccontextmanager
 from fastapi import FastAPI,HTTPException,Request
 from fastapi.responses import FileResponse,JSONResponse,Response
@@ -55,6 +55,8 @@ def worker():
                 process=subprocess.Popen([sys.executable,'-u',str(HERE/'pipeline.py'),str(JOBS/key)],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace',env={**os.environ,'PYTHONIOENCODING':'utf-8'},start_new_session=os.name!='nt',creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
                 ACTIVE[key]=process
             with (JOBS/key/'generation.log').open('a',encoding='utf-8') as log:
+                revision=hashlib.sha256((HERE/'pipeline.py').read_bytes()).hexdigest()[:12]
+                log.write(f'Bobine | tentative {key} | moteur {revision} | {time.strftime("%Y-%m-%d %H:%M:%S UTC",time.gmtime())}\n');log.flush()
                 for line in process.stdout:
                     log.write(line);log.flush()
                     if line.startswith('@studio '):

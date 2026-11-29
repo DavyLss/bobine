@@ -9,11 +9,24 @@ def emit(stage,message,progress,**extra):print('@studio '+json.dumps(dict(stage=
 def norm(s):return re.sub('[^a-z0-9]','', ''.join(c for c in unicodedata.normalize('NFD',s.lower()) if not unicodedata.combining(c)))
 def stamp(s):
     ms=round(s*1000);return f'{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}'
+
+def model_json(response):
+    """Accept the first complete object, not trailing prose or a repeated object.
+
+    Content is still untrusted data: scene/word/editorial checks run afterwards.
+    Never attempt to complete truncated JSON.
+    """
+    raw=response.json()['message']['content'].strip()
+    if raw.startswith('```'):raw=re.sub(r'^```(?:json)?\s*','',raw,flags=re.I)
+    value,_=json.JSONDecoder().raw_decode(raw)
+    if not isinstance(value,dict):raise ValueError('Le modèle local doit renvoyer un objet JSON complet.')
+    return value
 def editorial_issues(scenes):
     """Spot conspicuous repetition, keeping necessary technical vocabulary."""
     tokens=[re.findall(r"[a-zà-ÿ]+",str(scene.get('text','')).lower()) for scene in scenes]
     starts=[' '.join(words[:3]) for words in tokens if len(words)>=3]
     issues=[]
+    if any(len(words)>=5 and words in tokens[:i] for i,words in enumerate(tokens)):issues.append('Deux plans répètent exactement les mêmes paroles : apporter une information nouvelle.')
     if any(starts.count(start)>2 for start in starts):issues.append('Varier les débuts de phrases : une même amorce revient plus de deux fois.')
     team=sum(words.count('équipe')+words.count('équipes') for words in tokens)
     if team>max(3,len(scenes)//3):issues.append(f'Le mot équipe revient {team} fois. Alléger les sujets répétitifs sans empiler des synonymes.')
@@ -83,7 +96,7 @@ Retourne seulement les champs plan_1, plan_2, etc., chacun contenant les paroles
         if problems:prompt+='\nCorrection de la tentative précédente : '+' '.join(problems)
         emit('scenario',f'Ajustement de la durée : condensation plan par plan vers {budget} mots (essai {retry+1}/2)…',13+retry)
         response=requests.post(OLLAMA_URL+'/api/chat',json={'model':OLLAMA_MODEL,'messages':[{'role':'system','content':'Tu es un éditeur français. Tu condenses sans changer les faits. Respecte les budgets par plan et termine toutes les phrases.'},{'role':'user','content':prompt}],'stream':False,'think':False,'format':schema,'keep_alive':0,'options':{'temperature':.2,'num_predict':3500,'num_ctx':8192}},timeout=(5,300))
-        response.raise_for_status();rewrites=json.loads(response.json()['message']['content'])
+        response.raise_for_status();rewrites=model_json(response)
         candidate=[{**scene,'text':str(rewrites.get(f'plan_{i+1}','')).strip()} for i,scene in enumerate(scenes)]
         words,problems=scenario_issues(candidate,config,count,budget)
         if any(not re.search(r'[.!?…][»”"\']?$',s['text']) or re.search(r'\b(?:de|du|des|le|la|les|un|une|et|mais|pour|avec|à|au|aux|en|dans|sur)[.!?…]*$',s['text'],re.I) for s in candidate):problems.append('Terminer chaque passage par une phrase complète et ponctuée.')
@@ -98,6 +111,102 @@ Retourne seulement les champs plan_1, plan_2, etc., chacun contenant les paroles
         (out/'Relecture.json').write_text(json.dumps(reviews,ensure_ascii=False,indent=2),encoding='utf-8')
         return fallback
     raise ValueError('La narration reste trop longue ou incomplète après condensation ciblée. '+' '.join(problems))
+
+def expand_scenario(data,config,budget,out,reviews):
+    """Small local models handle short dialogue batches better than a whole-film rewrite."""
+    count=len(data['scenes']);duo=config.get('voice')==DUO_ID;problems=[]
+    beats=['Poser une question concrète sur le besoin de l’exemple, sans encore donner la solution.',
+           'Répondre en précisant ce que la personne attend du service.',
+           'Montrer un obstacle précis qui empêche de satisfaire ce besoin.',
+           'Expliquer la cause de cet obstacle, sans recommencer la présentation du sujet.',
+           'Décrire une première action concrète pour lever cet obstacle.',
+           'Expliquer pourquoi cette action agit sur la cause.',
+           'Montrer comment vérifier le changement avant de le proposer aux utilisateurs.',
+           'Nuancer cette vérification : ce qu’elle permet et ce qu’elle ne garantit pas.',
+           'Suivre le passage du changement vérifié au service utilisé, sans revenir à sa conception.',
+           'Décrire ce que voit ou fait l’utilisateur quand il utilise ce changement.',
+           'Montrer un retour ou une observation qui révèle un besoin d’ajustement.',
+           'Expliquer l’ajustement concret lié à cette observation, sans rejouer le problème initial.',
+           'Montrer comment les personnes partagent les informations pour assumer cette responsabilité.',
+           'Tirer une leçon de cet exemple pour améliorer la prochaine modification.',
+           'Proposer un critère observable pour vérifier que cette amélioration est utile.',
+           'Fermer par une seule action pratique à essayer, sans résumé du déroulement.']
+    for attempt in range(2):
+        scenes=[]
+        for start in range(0,count,4):
+            end=min(start+4,count);keys=[f'plan_{i+1}' for i in range(start,end)]
+            minimum=max(8,round(budget/count*.9));target=round(budget/count)+2+attempt*2
+            schema={'type':'object','properties':{key:{'type':'string','minLength':max(35,minimum*5),'maxLength':600} for key in keys},'required':keys,'additionalProperties':False}
+            phase=['accroche concrète et problème','mécanisme et exemple en action','conséquence et nuance','conclusion pratique'][min(3,start*4//count)]
+            prompt=f'''Écris les plans {start+1} à {end} d'une vidéo française de {count} plans. Sujet : {config['title']}.
+Brief à respecter : {config['description']}
+Objectif de ce passage : {phase}. Chaque plan apporte une information nouvelle, avec environ {target} mots, au minimum {minimum} et au maximum 35 mots. Écris une ou deux phrases qui expliquent une action concrète et pourquoi elle est utile, sans ajouter de remplissage. Phrases complètes, ponctuées et naturelles. Ni chiffres inventés, ni résultat garanti, ni promesse de rapidité ou d'absence d'erreur. Le mot équipe est à éviter ; varie les débuts de phrase. Garde un seul exemple cohérent, celui du brief ; n'ajoute pas une autre histoire.
+'''
+            prompt+=('Une réplique par plan : homme aux plans impairs, femme aux plans pairs. Vrai dialogue question-réponse et rebond, sans noms de rôles ni description de personnes qui parlent.' if duo else 'Une narration orale adressée à une personne curieuse, sans didascalie ni nom de locuteur.')
+            prompt+='\nMISSION DISTINCTE DE CHAQUE PLAN (ne pas raconter toute la vidéo dans ce groupe) : '+json.dumps({f'plan_{i+1}':beats[15 if i==count-1 else min(14,i*16//count)] for i in range(start,end)},ensure_ascii=False)
+            if scenes:prompt+='\nÉtapes déjà traitées, à ne pas recommencer : '+json.dumps([beats[min(14,i*16//count)] for i in range(start)],ensure_ascii=False)
+            if 'devops' in config['title'].lower():prompt+='\nFond : DevOps désigne des pratiques de coopération entre développement et exploitation. Ce n’est ni un outil ni une équipe qui fait tout. Les tests réduisent les risques, sans garantir zéro erreur ni un déploiement instantané.'
+            if end==count:prompt+='\nLe dernier plan termine par une action utile issue de l’exemple, sans récapitulatif.'
+            if problems:prompt+='\nÀ corriger : '+' '.join(problems)
+            prompt+='\nRetourne uniquement ces champs JSON : '+', '.join(keys)+'. Chaque valeur est le texte à prononcer.'
+            emit('scenario',f'Développement du scénario : plans {start+1} à {end} sur {count} (essai {attempt+1}/2)…',13+attempt)
+            response=requests.post(OLLAMA_URL+'/api/chat',json={'model':OLLAMA_MODEL,'messages':[{'role':'system','content':'Auteur français de dialogues pédagogiques concrets. Respecte le brief, la progression et la longueur demandée.'},{'role':'user','content':prompt}],'stream':False,'think':False,'format':schema,'keep_alive':0,'options':{'temperature':.45,'num_predict':1500,'num_ctx':4096}},timeout=(5,300))
+            response.raise_for_status();result=model_json(response)
+            scenes.extend({**data['scenes'][i],'text':str(result.get(f'plan_{i+1}','')).strip()} for i in range(start,end))
+        words,problems=scenario_issues(scenes,config,count,budget)
+        if any(not re.search(r'[.!?…][»”"\']?$',s['text']) for s in scenes):problems.append('Terminer toutes les phrases avec une ponctuation.')
+        reviews.append({'attempt':len(reviews)+1,'phase':'developpement_par_groupes','words':words,'target_words':budget,'issues':problems,'scenes':scenes})
+        (out/'Relecture.json').write_text(json.dumps(reviews,ensure_ascii=False,indent=2),encoding='utf-8')
+        if not problems:return {**data,'scenes':scenes}
+    # Repair only defective lines, rather than regenerating a whole dialogue again.
+    scenes=[dict(s) for s in scenes]
+    tokens=[re.findall(r'[a-zà-ÿ]+',s['text'].lower()) for s in scenes];bad=set()
+    allowed=set(re.findall(r'\d+(?:[.,]\d+)?',config['title']+' '+config['description']))
+    for i,words in enumerate(tokens):
+        if any((len(words)>=5 and words==previous) or (len(words)>=10 and len(previous)>=10 and difflib.SequenceMatcher(None,words,previous,autojunk=False).ratio()>.78) for previous in tokens[:i]):bad.add(i)
+        if set(re.findall(r'\d+(?:[.,]\d+)?',scenes[i]['text']))-allowed:bad.add(i)
+        if not 5<=len(scenes[i]['text'].split())<=45 or not re.search(r'[.!?…][»”"\']?$',scenes[i]['text']):bad.add(i)
+    for i in sorted(bad):
+        field={'type':'string','minLength':35,'maxLength':600}
+        if not allowed:field['pattern']='^[^0-9]*$'
+        schema={'type':'object','properties':{'text':field},'required':['text'],'additionalProperties':False}
+        goal=beats[15 if i==count-1 else min(14,i*16//count)]
+        prompt=f'''Sujet : {config['title']}. Brief : {config['description']}
+Écris seulement le plan {i+1} sur {count}, environ {round(budget/count)+2} mots. Mission unique : {goal}
+Une ou deux phrases françaises complètes, orales et ponctuées. Ne résume pas le sujet entier. Reste sur l'exemple du brief. Aucun chiffre, délai inventé, garantie ni remplissage. Évite le mot équipe. Ne nomme pas les animateurs. Retourne seulement un JSON avec text.'''
+        if duo:prompt+=' C’est une réplique de dialogue, dite par une seule personne à son interlocuteur.'
+        emit('scenario',f'Correction ciblée du plan {i+1} sur {count} : précision et absence de répétition…',14)
+        response=requests.post(OLLAMA_URL+'/api/chat',json={'model':OLLAMA_MODEL,'messages':[{'role':'user','content':prompt}],'stream':False,'think':False,'format':schema,'keep_alive':0,'options':{'temperature':.4,'num_predict':400,'num_ctx':2048}},timeout=(5,120))
+        response.raise_for_status();scenes[i]['text']=str(model_json(response).get('text','')).strip()
+    if bad:
+        words,problems=scenario_issues(scenes,config,count,budget)
+        if any(not re.search(r'[.!?…][»”"\']?$',s['text']) for s in scenes):problems.append('Terminer toutes les phrases avec une ponctuation.')
+        reviews.append({'attempt':len(reviews)+1,'phase':'correction_par_plan','words':words,'target_words':budget,'issues':problems,'scenes':scenes})
+        (out/'Relecture.json').write_text(json.dumps(reviews,ensure_ascii=False,indent=2),encoding='utf-8')
+        if not problems:return {**data,'scenes':scenes}
+    raise ValueError('Le scénario reste insuffisamment développé après correction ciblée. '+' '.join(problems))
+
+def repair_numeric_lines(data,config,budget,out,reviews):
+    """A duration hallucination should be rewritten locally, not repeated verbatim."""
+    scenes=[dict(s) for s in data['scenes']];allowed=set(re.findall(r'\d+(?:[.,]\d+)?',config['title']+' '+config['description']))
+    for i,scene in enumerate(scenes):
+        if not set(re.findall(r'\d+(?:[.,]\d+)?',scene['text']))-allowed:continue
+        field={'type':'string','minLength':20,'maxLength':600}
+        if not allowed:field['pattern']='^[^0-9]*$'
+        schema={'type':'object','properties':{'text':field},'required':['text'],'additionalProperties':False}
+        prompt=f'''Réécris cette réplique en français, environ {round(budget/len(scenes))} mots. Supprime toute durée, statistique ou promesse chiffrée, sans remplacer le chiffre par des lettres. Garde l'action et le sens, en une phrase complète. Pas de didascalie ni nom d'animateur.
+Sujet : {config['title']}. Brief : {config['description']}.
+Réplique : {scene['text']}
+Retourne uniquement text en JSON.'''
+        emit('scenario',f'Correction des chiffres non sourcés du plan {i+1}…',14)
+        response=requests.post(OLLAMA_URL+'/api/chat',json={'model':OLLAMA_MODEL,'messages':[{'role':'user','content':prompt}],'stream':False,'think':False,'format':schema,'keep_alive':0,'options':{'temperature':.2,'num_predict':400,'num_ctx':2048}},timeout=(5,120))
+        response.raise_for_status();scene['text']=str(model_json(response).get('text','')).strip()
+    words,issues=scenario_issues(scenes,config,len(scenes),budget)
+    if any(not re.search(r'[.!?…][»”"\']?$',s['text']) for s in scenes):issues.append('Terminer toutes les phrases avec une ponctuation.')
+    reviews.append({'attempt':len(reviews)+1,'phase':'correction_chiffres','words':words,'target_words':budget,'issues':issues,'scenes':scenes})
+    (out/'Relecture.json').write_text(json.dumps(reviews,ensure_ascii=False,indent=2),encoding='utf-8')
+    if not issues:return {**data,'scenes':scenes}
+    raise ValueError('Le scénario nécessite encore une correction après retrait des chiffres non sourcés. '+' '.join(issues))
 
 def scenario(config,out):
     duo=config.get('voice')==DUO_ID
@@ -134,16 +243,19 @@ La longueur de chaque passage doit surtout répartir le budget total de mots : 5
     messages=[editor,{'role':'user','content':prompt}];reviews=[]
     for attempt in range(3):
         response=requests.post(OLLAMA_URL+'/api/chat',json={'model':OLLAMA_MODEL,'messages':messages,'stream':False,'think':False,'format':schema,'keep_alive':0,'options':{'temperature':.5,'num_predict':5000,'num_ctx':8192}},timeout=(5,300))
-        response.raise_for_status();data=json.loads(response.json()['message']['content']);scenes=data.get('scenes',[])
+        response.raise_for_status();data=model_json(response);scenes=data.get('scenes',[])
         words,issues=scenario_issues(scenes,config,count,budget)
         reviews.append({'attempt':attempt+1,'words':words,'issues':issues,'scenes':scenes})
         (out/'Relecture.json').write_text(json.dumps(reviews,ensure_ascii=False,indent=2),encoding='utf-8')
         # Always review the draft; allow one final targeted repair.
         if attempt>=1 and not issues:break
         if attempt==2:
-            length_only=words>1.35*budget and len(scenes)==count and all('mots actuellement' in issue or issue=='Respecter 5 à 45 mots par passage.' for issue in issues)
+            length_only=len(scenes)==count and (words<.7*budget or (words>1.35*budget and all('mots actuellement' in issue or issue=='Respecter 5 à 45 mots par passage.' for issue in issues)))
             if length_only:
-                data=compress_scenario(data,config,budget,out,reviews);scenes=data['scenes'];break
+                repair=compress_scenario if words>budget else expand_scenario
+                data=repair(data,config,budget,out,reviews);scenes=data['scenes'];break
+            if issues and all(issue.startswith('Retirer les chiffres absents du brief') for issue in issues):
+                data=repair_numeric_lines(data,config,budget,out,reviews);scenes=data['scenes'];break
             raise ValueError('Le scénario nécessite encore une correction éditoriale après réécriture. '+' '.join(issues))
         emit('scenario','Relecture éditoriale : progression, rythme et répétitions…',12)
         messages=[editor,{'role':'user','content':prompt},{'role':'assistant','content':json.dumps(data,ensure_ascii=False)},{'role':'user','content':'Réécris ce brouillon en rédacteur en chef. Supprime les idées redondantes, corrige les contradictions et approfondis le mécanisme avec un seul exemple cohérent. Ne remplace pas simplement les mots par des synonymes. Conserve le format JSON et le budget de mots. Points à corriger : '+(' '.join(issues)+' IMPORTANT : réécris de zéro les phrases concernées. Si le mot équipe est signalé, ne l’utilise PLUS DU TOUT dans cette version : raconte les actions avec un personnage nommé et des pronoms clairs, sans multiplier les synonymes du collectif.' if issues else 'Affiner la progression pédagogique, la précision et le naturel oral.')}]
