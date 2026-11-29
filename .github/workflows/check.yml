@@ -35,6 +35,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python scripts/check_canvas.py
       - run: python scripts/check_api.py
+      - run: python scripts/check_retry.py
       - run: python scripts/check_batches.py
       - run: python scripts/check_social.py
       - run: python scripts/check_cleanup.py

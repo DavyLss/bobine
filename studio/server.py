@@ -116,7 +116,7 @@ def health():
 def create(body:VideoRequest):
     return enqueue([body.model_dump()],body.model_dump(include=set(VideoSettings.model_fields)))[0]
 
-def enqueue(items,settings,batch=None):
+def enqueue(items,settings,batch=None,retry_of=None):
     """Persist the whole submission before exposing any item to the single worker."""
     with LOCK:
         config=integrations.load() if any(item.get('auto_publish') for item in items) else None
@@ -126,6 +126,7 @@ def enqueue(items,settings,batch=None):
             for index,payload in enumerate(items):
                 key=uuid.uuid4().hex;folder=JOBS/key;folder.mkdir();folders.append(folder);atomic(folder/'Request.json',payload)
                 job={'id':key,**payload,'status':'queued','stage':'queued','progress':0,'message':'En attente de génération.','created':time.time(),'updated':time.time()}
+                if retry_of:job.update(retry_of=retry_of,message='Nouvelle tentative ajoutée à la file de production.')
                 if payload.get('auto_publish'):
                     reasons=[]
                     if payload['format']!='reel':reasons.append('Le format Reel est requis pour la publication automatique.')
@@ -148,6 +149,17 @@ def enqueue(items,settings,batch=None):
             raise
         for job in jobs:PENDING.put(job['id'])
         return copy.deepcopy(jobs)
+
+@app.post('/api/jobs/{key}/retry',status_code=201)
+def retry_job(key:str):
+    with LOCK:
+        original=find(key)
+        if original['status'] not in ['failed','interrupted'] or original.get('source')=='import':
+            raise HTTPException(409,'Seule une génération en échec ou interrompue peut être relancée.')
+        active=next((job for job in state['jobs'] if job.get('retry_of')==key and job['status'] in ['queued','running']),None)
+        if active:return copy.deepcopy(active)
+        body=VideoRequest.model_validate({name:original[name] for name in VideoRequest.model_fields if name in original})
+        return enqueue([body.model_dump()],body.model_dump(include=set(VideoSettings.model_fields)),retry_of=key)[0]
 
 def batch_items(body):
     try:return validate_batch(body)

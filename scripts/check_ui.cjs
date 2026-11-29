@@ -7,7 +7,7 @@ const w=dom.window,$=id=>w.document.getElementById(id),requests=[];
 w.TextDecoder=TextDecoder;w.setInterval=()=>0;w.scrollTo=()=>{};
 w.HTMLElement.prototype.scrollIntoView=function(){};w.HTMLMediaElement.prototype.pause=function(){};
 let state={settings:{theme:'dark',duration:90,format:'reel',voice:'Narrateur-Homme-01'},jobs:[],batches:[]};
-let sequence=0,releasePreview=null,delayPreview=false;
+let sequence=0,releasePreview=null,delayPreview=false,rejectRetry=false;
 function summarize(batch){const jobs=batch.job_ids.map(id=>state.jobs.find(j=>j.id===id));const counts=Object.fromEntries(['queued','running','done','failed','cancelled','interrupted'].map(s=>[s,jobs.filter(j=>j.status===s).length]));batch.counts=counts;batch.total=jobs.length;batch.finished=jobs.length-counts.queued-counts.running;batch.progress=Math.round((batch.finished*100+jobs.filter(j=>j.status==='running').reduce((n,j)=>n+j.progress,0))/jobs.length);batch.status=counts.running?'running':counts.queued?'queued':counts.done===jobs.length?'done':'finished';}
 function response(data,status=200){return {ok:status<400,status,json:async()=>structuredClone(data)};}
 w.fetch=async(url,options={})=>{
@@ -23,6 +23,10 @@ w.fetch=async(url,options={})=>{
   const id='batch-'+(++sequence),items=body.items||['Premier CSV','Second CSV'].map(title=>({title,description:'Une explication concrète et simple.'}));
   const jobs=items.map((item,i)=>({id:'job-'+(++sequence),...body.defaults,...item,status:'queued',stage:'queued',progress:0,message:'En attente',created:Date.now()/1000,batch_id:id,batch_index:i+1}));
   const batch={id,name:body.name||'Lot de test',job_ids:jobs.map(j=>j.id),created:Date.now()/1000};state.jobs.unshift(...jobs);state.batches.unshift(batch);state.settings=body.defaults;summarize(batch);return response(batch,201);
+ }
+ if(/^\/api\/jobs\/[^/]+\/retry$/.test(url)){
+  if(rejectRetry)return response({detail:'La file est pleine.'},409);
+  const key=url.split('/')[3],original=state.jobs.find(j=>j.id===key),job={...original,id:'retry-'+(++sequence),retry_of:key,batch_id:undefined,batch_index:undefined,status:'queued',stage:'queued',progress:0,message:'Nouvelle tentative ajoutée.'};state.jobs.unshift(job);return response(job,201);
  }
  if(url.endsWith('/cancel-pending')){const id=url.split('/')[3];state.jobs.filter(j=>j.batch_id===id&&j.status==='queued').forEach(j=>j.status='cancelled');const batch=state.batches.find(b=>b.id===id);summarize(batch);return response(batch);}
  throw new Error('Requête inattendue : '+url);
@@ -71,5 +75,13 @@ async function upload(text){const bytes=new TextEncoder().encode(text);Object.de
  $('voice').value='Duo-Homme-Femme';assert.equal(w.settings().voice,'Duo-Homme-Femme');w.studioSocial.setDefaults=()=>{};w.setForm({...w.settings(),theme:'carnet'});assert.equal(w.settings().theme,'carnet');assert.equal($('preview-film').classList.contains('carnet-film'),true);assert.equal($('preview-theme').textContent,'Carnet animé');w.selectJob(state.jobs[0]);$('follow-batch').checked=true;event(w.document.querySelector('[name=theme][value=carnet]'),'change');await w.refresh();assert.equal($('follow-batch').checked,false);assert.equal($('preview-theme').textContent,'Carnet animé');assert.equal($('video').classList.contains('hidden'),true);
  w.setForm({...w.settings(),theme:'papier'});assert.equal(w.settings().theme,'papier');assert.equal($('preview-film').classList.contains('papier-film'),true);assert.equal($('preview-theme').textContent,'Papier découpé');
  for(const [theme,label] of [['isometrique','Scènes isométriques'],['tableau','Tableau blanc'],['swiss','Swiss Motion'],['blueprint', 'Blueprint'],['pictogrammes', 'Pictogrammes animés'],['chaine', 'Chaîne de production'],['personnages', 'Personnages dessinés'],['metro', 'Plan de métro']]){w.setForm({...w.settings(),theme});assert.equal(w.settings().theme,theme);assert.equal($('preview-film').classList.contains(theme+'-film'),true);assert.equal($('preview-theme').textContent,label);}
+ const failed=state.jobs[0];Object.assign(failed,{status:'failed',theme:'metro',voice:'Duo-Homme-Femme',message:'Scénario trop long.'});state.production={paused:true};await w.refresh();w.selectJob(failed);
+ assert.equal($('retry').classList.contains('hidden'),false);assert.equal($('retry').textContent,'Relancer la production');
+ const row=w.document.querySelector(`[data-id="${failed.id}"]`);assert.equal(row.querySelector('.row-retry').classList.contains('hidden'),false);
+ $('title').value='Un autre formulaire';$('retry').click();$('retry').click();await settle();
+ const retryCalls=()=>requests.filter(r=>r.url===`/api/jobs/${failed.id}/retry`);assert.equal(retryCalls().length,1,'Double click must not enqueue twice');
+ const attempt=state.jobs.find(j=>j.retry_of===failed.id);assert.equal(attempt.title,failed.title);assert.equal(attempt.voice,'Duo-Homme-Femme');assert.equal($('preview-title').textContent,failed.title);assert.match($('review-note').textContent,/pause/);assert.equal(failed.status,'failed');assert.equal($('retry').classList.contains('hidden'),true);
+ w.selectJob(failed);assert.equal($('retry').textContent,'Voir la nouvelle tentative');$('retry').click();await settle();assert.equal(retryCalls().length,1);
+ attempt.status='done';await w.refresh();w.selectJob(failed);rejectRetry=true;$('retry').click();await settle();assert.match($('status-description').textContent,/pleine/);assert.equal($('retry').disabled,false);assert.equal($('retry').textContent,'Relancer la production');
  console.log('OK : saisie, ordre, réglages communs, CSV, erreurs, suivi, annulation, protection DOM et navigation clavier.');dom.window.close();
 })().catch(error=>{console.error(error);dom.window.close();process.exitCode=1;});
