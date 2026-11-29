@@ -1,4 +1,4 @@
-"""Paper directions: CSV aliases, thirteen diagrams, two formats, real short exports."""
+"""Paper directions: CSV aliases, eighteen diagrams, two formats, real short exports."""
 import sys,json,tempfile,os
 from pathlib import Path
 import numpy as np,soundfile as sf
@@ -37,4 +37,4 @@ with tempfile.TemporaryDirectory() as directory:
  for theme in ['carnet','papier']:
   render(out,{'theme':theme,'format':'standard','title':'Export papier'},data,lambda n:None)
   with VideoFileClip(str(out/'Video.mp4')) as clip:assert clip.size==[1920,1080] and clip.audio is not None
-print('OK: both paper directions, aliases, thirteen diagrams in two formats, movement, thumbnails and H.264/AAC exports.')
+print('OK: both paper directions, aliases, eighteen diagrams in two formats, movement, thumbnails and H.264/AAC exports.')

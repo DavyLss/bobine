@@ -3,26 +3,30 @@ import math,re,unicodedata
 from PIL import Image,ImageDraw
 import motion as m
 
-ACTIONS=('handoff','branch','repair','reveal','balance')
+ACTIONS=('handoff','branch','repair','reveal','balance','bridge','domino','orbit','stack','spotlight')
 VISUALS=('flow','cycle','compare','steps','target','people','chart','question',*ACTIONS)
 
 def plan_actions(scenes):
     """Choose supported actions from the narrative, not from random decoration."""
     rules=[('repair',r'corrig|repar|resou|retabl|restaur'),('branch',r'\bsi\b|choisi|choix|alternative|selon'),
            ('handoff',r'transmet|partag|pass.*relais|echang|confie|collabor'),('reveal',r'observ|inspect|detail|diagnost|identif|examin|journal'),
+           ('bridge',r'reli|connect|lien|pont'),('domino',r'consequence|declench|cascade|impact'),
+           ('orbit',r'interact|depend|autour|ecosystem'),('stack',r'construi|ajout|cumul|fondation'),('spotlight',r'essentiel|attention|concentr|important'),
            ('balance',r'compromis|arbitr|equilibr|prioris|\bcout|contrepartie')]
-    changes=[];previous=None
+    if len(scenes)>len(VISUALS):raise ValueError(f'{len(scenes)} plans pour {len(VISUALS)} animations : réduire le nombre de plans.')
+    changes=[];used={'question'}
     for i,scene in enumerate(scenes):
         original=scene['visual'];text=' '.join([scene.get('title',''),scene.get('text','')])
         text=''.join(c for c in unicodedata.normalize('NFD',text.lower()) if not unicodedata.combining(c))
         matches=[kind for kind,pattern in rules if re.search(pattern,text)]
-        # Keep a visual conclusion. Never add an unrelated action merely to fill a quota.
-        selected=original
-        if i<len(scenes)-1 and original not in ACTIONS:
-            selected=next((kind for kind in matches if kind!=previous),original)
-        scene['visual']=selected
-        if selected!=original:changes.append({'plan':i+1,'before':original,'after':selected,'reason':'Action compatible avec le texte'})
-        previous=selected
+        if i==len(scenes)-1:selected='question'
+        else:
+            preferred=[*matches,original,'reveal','spotlight','flow','people','steps','stack','orbit','compare','target','bridge','cycle','domino','chart','balance','branch','handoff','repair']
+            selected=next(kind for kind in preferred if kind in VISUALS and kind not in used)
+        scene['visual']=selected;used.add(selected)
+        if selected!=original:changes.append({'plan':i+1,'before':original,'after':selected,'reason':'Action narrative disponible, sans répétition dans la vidéo'})
+    assert len({s['visual'] for s in scenes})==len(scenes)
+
     return changes
 
 def draw_action(film,k,u):
@@ -85,6 +89,39 @@ def draw_action(film,k,u):
         dot(x,y+r*.3,18,c[1]);d.line((x,y-r*.1,x,y+r*.05),fill=c[1],width=5)
         label(labels[0],250,110,400);label(labels[1],520,650,720)
         if len(labels)>2:label(labels[2],260,590,300)
+    elif kind=='bridge':
+        box(100,420,250,150);box(650,420,250,150)
+        d.line((350,420,650,420),fill=c[0],width=round(4+18*p))
+        for x in [370,430,490,550,610]:d.line((x,420,x,520),fill=ink,width=4)
+        cross=m.ease((p-.4)/.6);packet(190+620*cross,370-30*math.sin(math.pi*cross));label(labels[0],230,620);label(labels[1],770,620)
+        if len(labels)>2:label(labels[2],500,160,600)
+    elif kind=='domino':
+        for j in range(5):
+            q=m.ease((p*1.8-j*.18)/.5);angle=q*1.05;x=150+j*150;y=530
+            points=[(x,y),(x+42,y),(x+42+160*math.sin(angle),y-160*math.cos(angle)),(x+160*math.sin(angle),y-160*math.cos(angle))]
+            d.polygon(points,fill=c[j%3],outline=ink,width=4)
+        d.line((90,540,940,540),fill=ink,width=4);label(labels[0],220,150);label(labels[1],770,650)
+        if len(labels)>2:label(labels[2],500,230,600)
+    elif kind=='orbit':
+        d.ellipse((190,180,810,600),outline=ink,width=3);dot(500,390,65,c[0]);label(labels[0],500,95,700)
+        for j in range(3):
+            angle=p*math.pi*1.2+j*math.pi*2/3;x=500+310*math.cos(angle);y=390+210*math.sin(angle)
+            d.line((500,390,x,y),fill=c[j],width=4);dot(x,y,30,c[j])
+        label(labels[1],500,690,700)
+        if len(labels)>2:label(labels[2],500,130,650)
+    elif kind=='stack':
+        for j in range(4):
+            q=m.ease((p-j*.17)/.4);y=550-j*95-(1-q)*230
+            if q>0:box(230+j*20,y,540-j*40,75,c[j%3])
+        label(labels[0],500,100,700);label(labels[1],500,680,700)
+        if len(labels)>2:label(labels[2],500,145,650)
+    elif kind=='spotlight':
+        for j in range(3):
+            x=200+j*300;r=40+(55*p if j==1 else 0);dot(x,370,r,c[j])
+        r=140-30*p;d.ellipse((500-r,370-r,500+r,370+r),outline=ink,width=6)
+        d.line((500+r*.7,370+r*.7,500+r*1.2,370+r*1.2),fill=ink,width=10)
+        label(labels[0],200,590);label(labels[1],500,130,650)
+        if len(labels)>2:label(labels[2],800,590)
     elif kind=='balance':
         angle=-.22*(1-p)+math.sin(p*math.pi*3)*.08*(1-p);cx,cy=500,310
         d.polygon([(500,330),(420,600),(580,600)],fill=c[2],outline=ink,width=4)

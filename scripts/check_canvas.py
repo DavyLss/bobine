@@ -1,4 +1,4 @@
-"""Real Chromium: eight directions, thirteen diagrams, two layouts, local media export."""
+"""Real Chromium: eight directions, eighteen diagrams, two layouts, local media export."""
 import sys,json,tempfile,os,subprocess
 import imageio_ffmpeg
 from pathlib import Path
@@ -42,4 +42,4 @@ with tempfile.TemporaryDirectory() as tmp:
    pcm=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-i',str(out/'Video.mp4'),'-vn','-f','s16le','-ac','1','-ar','24000','pipe:1'],creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
    assert len(pcm)>20000 and np.max(np.abs(np.frombuffer(pcm,dtype=np.int16).astype(float)))>650
   assert progress[-1]==100 and progress==sorted(progress)
-  print('OK:',theme,'aliases, 13 diagrams, 2 formats, text bounds, motion, thumbnails, H.264/AAC',flush=True)
+  print('OK:',theme,'aliases, 18 diagrams, 2 formats, text bounds, motion, thumbnails, H.264/AAC',flush=True)
