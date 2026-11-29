@@ -4,12 +4,12 @@ from PIL import Image,ImageDraw
 import motion as m
 from lemo_math import gear_points,mesh_angle,explode_of
 
-ACTIONS=('handoff','branch','repair','reveal','balance','bridge','domino','orbit','stack','spotlight','mechanism','exploded','workshop')
+ACTIONS=('handoff','branch','repair','reveal','balance','bridge','domino','orbit','stack','spotlight','mechanism','exploded','workshop','marker','reroute','conveyor')
 VISUALS=('flow','cycle','compare','steps','target','people','chart','question',*ACTIONS)
 
 def plan_actions(scenes):
     """Choose supported actions from the narrative, not from random decoration."""
-    rules=[('repair',r'corrig|repar|resou|retabl|restaur'),('branch',r'\bsi\b|choisi|choix|alternative|selon'),
+    rules=[('marker',r'dessin|trac|schema|esquiss'),('reroute',r'obstacle|contourn|detour|bloqu'),('conveyor',r'traitement|transform|convoy|automat'),('repair',r'corrig|repar|resou|retabl|restaur'),('branch',r'\bsi\b|choisi|choix|alternative|selon'),
            ('handoff',r'transmet|partag|pass.*relais|echang|confie|collabor'),('reveal',r'observ|inspect|detail|diagnost|identif|examin|journal'),
            ('mechanism',r'engren|mecan|coordin|synchron'),('exploded',r'composant|decompos|assembl|architecture'),('workshop',r'manipul|soulev|atelier|deplac'),
            ('bridge',r'reli|connect|lien|pont'),('domino',r'consequence|declench|cascade|impact'),
@@ -23,7 +23,7 @@ def plan_actions(scenes):
         matches=[kind for kind,pattern in rules if re.search(pattern,text)]
         if i==len(scenes)-1:selected='question'
         else:
-            preferred=[*matches,original,'reveal','spotlight','flow','people','steps','stack','orbit','compare','target','bridge','cycle','domino','chart','balance','branch','handoff','repair','mechanism','exploded','workshop']
+            preferred=[*matches,original,'reveal','spotlight','flow','people','steps','stack','orbit','compare','target','bridge','cycle','domino','chart','balance','branch','handoff','repair','mechanism','exploded','workshop','marker','reroute','conveyor']
             selected=next(kind for kind in preferred if kind in VISUALS and kind not in used)
         scene['visual']=selected;used.add(selected)
         if selected!=original:changes.append({'plan':i+1,'before':original,'after':selected,'reason':'Action narrative disponible, sans répétition dans la vidéo'})
@@ -91,6 +91,40 @@ def draw_action(film,k,u):
         dot(x,y+r*.3,18,c[1]);d.line((x,y-r*.1,x,y+r*.05),fill=c[1],width=5)
         label(labels[0],250,110,400);label(labels[1],520,650,720)
         if len(labels)>2:label(labels[2],260,590,300)
+    elif kind in ('marker','reroute'):
+        points=[(170,480),(310,350),(440,400),(610,220),(800,280)] if kind=='marker' else [(300,400),(410,230),(630,230),(740,400),(870,400)]
+        q=p-math.sin(math.tau*p)/math.tau*.8 if kind=='marker' else m.ease((p-.2)/.75)
+        lengths=[math.dist(a,b) for a,b in zip(points,points[1:])];left=q*sum(lengths);drawn=[points[0]]
+        for a,b,length in zip(points,points[1:],lengths):
+            t=min(1,max(0,left/length));tip=(m.mix(a[0],b[0],t),m.mix(a[1],b[1],t));drawn.append(tip)
+            if left<=length:break
+            left-=length
+        if kind=='marker':
+            d.line((100,560,900,560),fill=ink,width=3);d.line(drawn,fill=c[0],width=12,joint='curve')
+            x,y=tip
+            if p<.95:d.line((x,y,x+45,y-65),fill=c[1],width=20);dot(x,y,7,c[1])
+        else:
+            d.line((130,400,870,400),fill=c[1],width=4);box(435,345,130,110)
+            d.line((450,360,550,440),fill=c[1],width=7);d.line((550,360,450,440),fill=c[1],width=7)
+            d.line(drawn,fill=c[0],width=9,joint='curve')
+            x,y=(130+170*p/.2,400) if p<.2 else tip
+            box(x-28,y-18,56,36,c[0])
+            for x in [130,870]:d.ellipse((x-36,364,x+36,436),outline=ink,width=3)
+        label(labels[0],210,650);label(labels[1],790,650)
+        if len(labels)>2:label(labels[2],500,120,750)
+    elif kind=='conveyor':
+        # Port of Lemo assembly-line body.js belt2 roller/spoke geometry.
+        d.line((110,500,890,500),fill=ink,width=28);d.line((110,500,890,500),fill=film.surface,width=20)
+        for x in range(118,884,32):
+            d.ellipse((x-6.5,493.5,x+6.5,506.5),outline=ink,width=2);ph=p*14
+            d.line((x-math.cos(ph)*4.55,500-math.sin(ph)*4.55,x+math.cos(ph)*4.55,500+math.sin(ph)*4.55),fill=c[0],width=2)
+        box(425,190,150,225);d.line((500,415,500,470),fill=ink,width=10)
+        x=150+700*p
+        if p>.5:box(x-45,410,90,90,c[0])
+        else:d.ellipse((x-32,436,x+32,500),fill=c[1])
+        press=m.ease((p-.35)/.15)*(1-m.ease((p-.5)/.15));box(410,415+55*press,180,30,c[1])
+        label(labels[0],220,650);label(labels[1],780,650)
+        if len(labels)>2:label(labels[2],500,110,750)
     elif kind=='mechanism':
         centers=[(350,370),(550,370)];rotation=p*math.pi*.85;second=mesh_angle(rotation,24,16,*centers)
         for i,(teeth,rot) in enumerate([(24,rotation),(16,second)]):

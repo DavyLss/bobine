@@ -21,6 +21,9 @@ for n in [3,4,16,len(VISUALS)]:
 try:plan_actions([dict(scenes[0]) for _ in range(len(VISUALS)+1)])
 except ValueError:pass
 else:raise AssertionError('Unsupported count must be rejected')
+semantic=[{'title':'Exemple','text':text,'visual':'flow','labels':['Entrée','Sortie']} for text in ['Dessiner un schéma.','Contourner un obstacle.','Transformer une entrée.','Conclure.']]
+plan_actions(semantic)
+assert [s['visual'] for s in semantic]==['marker','reroute','conveyor','question']
 scenes=[{'title':'Un exemple','text':'','visual':kind,'labels':['Départ','Arrivée','Explication']} for kind in ACTIONS]
 with tempfile.TemporaryDirectory() as tmp:
  out=Path(tmp)
@@ -32,4 +35,4 @@ with tempfile.TemporaryDirectory() as tmp:
    for i in range(len(scenes)):
     a=film.frame(i*5+.3);b=film.frame(i*5+3.5)
     assert np.mean(np.abs(a.astype(float)-b.astype(float)))>.01
-print('OK: unique planning up to catalogue capacity, closing reserved, thirteen actions; dark/light, both formats, movement.')
+print('OK: unique planning up to catalogue capacity, closing reserved, sixteen actions; dark/light, both formats, movement.')

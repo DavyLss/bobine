@@ -38,6 +38,45 @@
       "modification": "Extracted functions with their mathematical constants; removed drawing/camera dependencies. Bobine scenes use generic parts and palette.",
       "python_port": "studio/lemo_math.py (gear_points, mesh_angle, explode_of; equivalent Python maths)",
       "adapted_sha256": "3c6f3793dd5248c90dc173747a801f9a99cc0ffc70d3f080bff81127cfb763fa"
+    },
+    "marker.js": {
+      "source": "styles/whiteboard/demo/engine/wb.js",
+      "sha256": "66c01b55e1b07c13bf0f2edaee00a7ae73510e9151c1364400d63a2e97789a85",
+      "functions": [
+        "resample",
+        "chaikin",
+        "Stroke",
+        "ribbon"
+      ],
+      "license": "MIT",
+      "modification": "Extracted geometry/animation functions and changed imports to local lib.js. No film timeline, text, map, assets or prompts.",
+      "adapted_sha256": "a720aeba04eb67e7ec24366e350b3fec82566e3a410b5c49a5322e4ba886daca"
+    },
+    "routes.js": {
+      "source": "styles/transit-map/demo/film.js",
+      "sha256": "b5b1ed8f3f7cd52992cddc2f41d0cbb964994f781ec848caf63c5180deb97c76",
+      "functions": [
+        "rounded",
+        "pointAt",
+        "dirAt",
+        "subPath"
+      ],
+      "license": "MIT",
+      "modification": "Extracted geometry/animation functions and changed imports to local lib.js. No film timeline, text, map, assets or prompts.",
+      "adapted_sha256": "4bddc3b7140c835a3651492e18880cbdf40d170a07ef0cc70390d7a78ccb455f"
     }
-  }
+  },
+  "adaptations": [
+    {
+      "source": "styles/assembly-line-diagram/demo/body.js",
+      "sha256": "f85bf6dfeaac8852f2a076f709a413134351d925c91961a8db21dfebed9b0df1",
+      "function": "belt2",
+      "license": "MIT",
+      "targets": [
+        "studio/canvas/lemo_more.js",
+        "studio/scene_actions.py"
+      ],
+      "modification": "Conveyor roller and spoke geometry ported from SVG to Canvas/Pillow. Removed anatomical scene, SVG globals and zoom-dependent detail."
+    }
+  ]
 }

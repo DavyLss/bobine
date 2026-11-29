@@ -62,9 +62,9 @@ Source figée : [Lemo-Opuscar, révision 439b98af](https://github.com/lemomo-ai/
 Aucun guide Markdown, prompt STYLE.md, film, personnage Clawd, musique, police ou piste de voix du projet source n'est redistribué. Les présentes règles sont rédigées pour Bobine. Consulter [les notices tierces](../../THIRD_PARTY_NOTICES.md).
 
 
-## Treize scènes d’action communes
+## Seize scènes d’action communes
 
-Les douze directions acceptent vingt et une compositions au total. Les treize compositions d’action ne sont pas des directions supplémentaires : elles utilisent les couleurs et la typographie de la charte choisie.
+Les douze directions acceptent vingt-quatre compositions au total. Les seize compositions d’action ne sont pas des directions supplémentaires : elles utilisent les couleurs et la typographie de la charte choisie.
 
 - `handoff` : deux personnages se transmettent un objet.
 - `branch` : un objet parcourt un embranchement illustratif, sans prétendre calculer une décision.
@@ -90,3 +90,12 @@ Le modèle local peut les choisir dès le scénario. Un second passage repère l
 - `workshop` : un personnage marche avec un objet, le soulève puis le pose sur un support. Les huit directions Canvas exécutent le rig Lemo `drawPerson` et `caseBox` ; les quatre directions Pillow utilisent une adaptation 2D du geste.
 
 Ces animations restent dans le catalogue commun et respectent l’unicité par vidéo. Elles sont adaptées en palette, échelle, labels et durée ; elles ne sont pas les films de démonstration complets de Lemo. Aucun nouveau modèle ni service distant n’est requis. Les sources MIT, leurs fonctions et les modifications sont tracées dans `studio/canvas/vendor/lemo/PROVENANCE.json` et `THIRD_PARTY_NOTICES.md`.
+
+
+### Deuxième lot Lemo : tracé, trajet et transformation
+
+- `marker` : un marqueur suit un trait qui se construit avec un rythme de dessin et une épaisseur variable. Les directions Canvas réutilisent `Stroke`, `resample`, `chaikin` et `ribbon` du moteur Whiteboard ; le tracé Bobine est original et illustratif.
+- `reroute` : un objet s’approche d’un obstacle puis suit un chemin de contournement aux angles arrondis. `rounded`, `pointAt`, `dirAt` et `subPath` viennent du code Transit Map ; aucun nom, tracé ou fond du réseau de métro original n’est repris.
+- `conveyor` : des rouleaux tournent, un objet traverse une station et change de forme à la sortie. Les rouleaux et leurs rayons sont portés de `belt2` (Assembly Line Diagram), du SVG vers Canvas/Pillow. Le reste de la scène est propre à Bobine.
+
+Les quatre directions Pillow ont une adaptation des mêmes actions avec un tracé simplifié. Les sources MIT et leurs modifications sont consignées dans le manifeste de provenance. Les tests couvrent les 24 compositions, les 12 directions et les 2 formats ; ils vérifient aussi que revenir au même instant donne la même image pour ces trois actions Canvas.

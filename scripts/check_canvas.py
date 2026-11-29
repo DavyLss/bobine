@@ -1,4 +1,4 @@
-"""Real Chromium: eight directions, twenty-one diagrams, two layouts, local media export."""
+"""Real Chromium: eight directions, twenty-four diagrams, two layouts, local media export."""
 import sys,json,tempfile,os,subprocess
 import imageio_ffmpeg
 from pathlib import Path
@@ -38,6 +38,13 @@ with tempfile.TemporaryDirectory() as tmp:
       assert bounds and all(b['x0']>=0 and b['y0']>=0 and b['x1']<=w and b['y1']<=h for b in bounds),(theme,aspect,kind,bounds)
       shots.append(page.screenshot(type='jpeg'))
      assert shots[0]!=shots[1],(theme,kind)
+    for kind in ['marker','reroute','conveyor']:
+     t=kinds.index(kind)*5+2.8
+     page.evaluate('t=>window.render(t)',t);first=page.screenshot(type='jpeg')
+     page.evaluate('window.render(0)');page.evaluate('t=>window.render(t)',t)
+     assert first==page.screenshot(type='jpeg'),(theme,kind,'seek must be deterministic')
+    path=page.evaluate("""async()=>{const m=await import('./vendor/lemo/routes.js');const p=m.rounded([[300,400],[410,230],[630,230],[740,400],[870,400]],35);return {total:p.total,start:m.pointAt(p,0),end:m.pointAt(p,p.total)};}""")
+    assert path['total']>500 and path['start']==[300,400] and path['end']==[870,400]
     page.screenshot(path=str(out/'Poster.jpg'))
    for vertical in [True,False]:assert make_thumbnail(out,cfg,{'thumbnail_text':'Comprendre le changement'},vertical).exists()
   sf.write(out/'Narration.wav',np.sin(2*np.pi*220*np.arange(14400)/24000)*.1,24000)
@@ -48,4 +55,4 @@ with tempfile.TemporaryDirectory() as tmp:
    pcm=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-i',str(out/'Video.mp4'),'-vn','-f','s16le','-ac','1','-ar','24000','pipe:1'],creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
    assert len(pcm)>20000 and np.max(np.abs(np.frombuffer(pcm,dtype=np.int16).astype(float)))>650
   assert progress[-1]==100 and progress==sorted(progress)
-  print('OK:',theme,'aliases, 21 diagrams, 2 formats, text bounds, motion, thumbnails, H.264/AAC',flush=True)
+  print('OK:',theme,'aliases, 24 diagrams, 2 formats, text bounds, motion, thumbnails, H.264/AAC',flush=True)
