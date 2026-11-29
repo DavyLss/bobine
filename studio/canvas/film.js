@@ -1,3 +1,4 @@
+import {ACTIONS,drawAction} from './actions.js';
 // Bobine's parameterised scenes. Upstream MIT helpers: vendor/lemo/LICENSE.txt.
 import {ss,seg,lerp,eo} from './vendor/lemo/lib.js';
 import {Iso,tri} from './vendor/lemo/engine.js';
@@ -109,7 +110,8 @@ window.render=t=>{
  if(film.theme==='swiss'){g.fillStyle=colors.swiss[2];g.fillRect(75,vertical?390:500,vertical?930:540,8);}
  g.save();g.translate(vertical?40:770,vertical?465:110);g.scale(vertical?1:1.06,vertical?1:1.06);
  const extra={blueprint:drawBlueprint,pictogrammes:drawPictograms,chaine:drawAssembly,personnages:drawFigures,metro:drawTransit};
- if(extra[film.theme])extra[film.theme]({g,text,blockText,line,box,circle,arrow,icon,palette:colors[film.theme]},scene,u,span);
+ if(ACTIONS.includes(scene.visual))drawAction({g,text,blockText,line,box,circle,arrow,icon,palette:colors[film.theme]},scene,u,span);
+ else if(extra[film.theme])extra[film.theme]({g,text,blockText,line,box,circle,arrow,icon,palette:colors[film.theme]},scene,u,span);
  else ({tableau:whiteboard,swiss,isometrique:isometric})[film.theme](scene,u,span);
  g.restore();caption(t);
  text(`${String(k+1).padStart(2,'0')} / ${String(film.scenes.length).padStart(2,'0')}`,75,H-110,23,colors[film.theme][1]);

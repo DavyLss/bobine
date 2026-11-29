@@ -1,3 +1,4 @@
+from scene_actions import VISUALS,plan_actions
 from pathlib import Path
 import sys,json,re,difflib,unicodedata,subprocess,traceback
 import requests,numpy as np,soundfile as sf
@@ -213,7 +214,7 @@ def scenario(config,out):
     count=max(3,min(16,round(config['duration']/8)))
     if duo:count=max(4,count+count%2)
     budget=round((config['duration']-count*(.35 if duo else .65))*2.2)
-    schema={'type':'object','properties':{'scenes':{'type':'array','minItems':count,'maxItems':count,'items':{'type':'object','properties':{'title':{'type':'string'},'text':{'type':'string'},'visual':{'type':'string','enum':['flow','cycle','compare','steps','target','people','chart','question']},'labels':{'type':'array','items':{'type':'string'},'minItems':2,'maxItems':3}},'required':['title','text','visual','labels']}}},'required':['scenes']}
+    schema={'type':'object','properties':{'scenes':{'type':'array','minItems':count,'maxItems':count,'items':{'type':'object','properties':{'title':{'type':'string'},'text':{'type':'string'},'visual':{'type':'string','enum':list(VISUALS)},'labels':{'type':'array','items':{'type':'string'},'minItems':2,'maxItems':3}},'required':['title','text','visual','labels']}}},'required':['scenes']}
     # A character minimum proportional to the duration encouraged needless padding.
     schema['properties']['scenes']['items']['properties']['text'].update(minLength=20,maxLength=800)
     schema['properties']['scenes']['items']['properties']['title']['maxLength']=70
@@ -223,6 +224,7 @@ Durée cible {config['duration']} secondes, environ {budget} mots de narration A
 Ouvre par une accroche concrète, explique simplement avec un exemple, termine par une action utile. Chaque texte est prêt à être lu, sans titres, markdown ni didascalies. Ne pas inventer de chiffres ou de références. Ne pas ajouter de publicité. Respecte les relations de cause et conséquence. Une résolution doit montrer une action corrective. Ne promets pas de supprimer tous les risques.
 Chaque plan a un title court (maximum 35 caractères), text d'environ {round(budget/count)} mots (5 à 45 autorisés, le budget total prime), un visual pertinent, et 2 ou 3 labels courts (maximum 18 caractères chacun) à afficher dans l'illustration. Les labels ne sont pas des phrases de narration.
 flow=élément qui traverse des étapes, cycle=retour d'information, compare=deux situations, steps=étapes successives, target=objectif atteint, people=collaboration, chart=comparaison illustrative non chiffrée, question=question/action finale.
+handoff=objet transmis entre deux personnes, branch=choix entre deux chemins, repair=liaison réparée, reveal=exploration d'un détail à la loupe, balance=arbitrage entre deux contraintes. Choisis une action cohérente avec les paroles, avec des labels décrivant les acteurs ou objets.
 Ne pas choisir la même illustration pour plus de deux plans. Le dernier plan utilise question. Ne fournis que le JSON conforme au schéma : {json.dumps(schema)}'''
     prompt+='''
 RÈGLES ÉDITORIALES PRIORITAIRES : écris comme un créateur qui maîtrise son sujet et le raconte à une personne curieuse. Travaille le fond avant les formulations : une idée centrale précise, une confusion à lever, un mécanisme expliqué et une nuance utile.
@@ -267,6 +269,8 @@ La longueur de chaque passage doit surtout répartir le budget total de mots : 5
         scene['labels']=[str(s).strip()[:24] for s in scene['labels'][:3]]
     # Retain a practical closing composition even when the small local model ignores it.
     scenes[-1]['visual']='question'
+    changes=plan_actions(scenes)
+    (out/'Mise-en-scene.json').write_text(json.dumps({'changes':changes,'visuals':[s['visual'] for s in scenes]},ensure_ascii=False,indent=2),encoding='utf-8')
     for scene in scenes:
         scene['text']=re.sub(r'\bsans risque\b','en limitant les risques',scene['text'],flags=re.IGNORECASE)
         scene['text']=re.sub(r'\béviter toutes les erreurs\b','réduire les erreurs',scene['text'],flags=re.IGNORECASE)

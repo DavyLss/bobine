@@ -1,3 +1,4 @@
+from scene_actions import ACTIONS
 """Original paper-and-ink direction: editorial headings, diagrams and a lens guide."""
 from pathlib import Path
 from functools import lru_cache
@@ -83,7 +84,7 @@ class CarnetFilm(Film):
         stage=self.visual(k,u)
         # Fixed full-state bounds prevent the camera from jumping as objects enter.
         if k not in self._diagram_bounds:self._diagram_bounds[k]=self.visual(k,10).getbbox()
-        bounds=self._diagram_bounds[k]
+        bounds=None if self.scenes[k]["visual"] in ACTIONS else self._diagram_bounds[k]
         if bounds:stage=stage.crop(bounds)
         scale=min(size[0]/stage.width,size[1]/stage.height)
         return stage.resize((round(stage.width*scale),round(stage.height*scale)),Image.Resampling.LANCZOS)

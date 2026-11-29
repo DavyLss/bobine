@@ -60,3 +60,16 @@ CSV : `metro` ou `plan de métro`. Fond bleu nuit `#14213B`, ligne turquoise `#4
 Source figée : [Lemo-Opuscar, révision 439b98af](https://github.com/lemomo-ai/lemo-opuscar/tree/439b98af08b04400f8fd8a8dd19cd773c0c96532), par Lemomo / LemoLab. Le moteur isométrique, le kit et les fonctions d'interpolation sont conservés dans `studio/canvas/vendor/lemo/`, avec licence MIT et manifeste des fichiers. Les en-têtes de copyright sont ajoutés ; le code de ces trois fichiers est autrement inchangé.
 
 Aucun guide Markdown, prompt STYLE.md, film, personnage Clawd, musique, police ou piste de voix du projet source n'est redistribué. Les présentes règles sont rédigées pour Bobine. Consulter [les notices tierces](../../THIRD_PARTY_NOTICES.md).
+
+
+## Cinq scènes d’action communes
+
+Les douze directions acceptent treize compositions au total. Les cinq nouvelles compositions ne sont pas des directions supplémentaires : elles utilisent les couleurs et la typographie de la charte choisie.
+
+- `handoff` : deux personnages se transmettent un objet.
+- `branch` : un objet parcourt un embranchement illustratif, sans prétendre calculer une décision.
+- `repair` : une liaison rompue est réparée, puis laisse passer un objet.
+- `reveal` : une loupe se déplace et agrandit un détail.
+- `balance` : une balance oscille puis se stabilise pour illustrer un arbitrage, sans mesure chiffrée.
+
+Le modèle local peut les choisir dès le scénario. Un second passage repère les actions exprimées dans les paroles et privilégie une composition compatible différente de la précédente. Il conserve la question finale et ne force pas une action sans rapport avec le texte. Le fichier `Mise-en-scene.json` trace les choix. Les scènes restent des animations paramétrées : les décors et personnages ne sont pas générés librement.

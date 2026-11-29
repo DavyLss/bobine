@@ -1,3 +1,4 @@
+from scene_actions import ACTIONS,draw_action
 """Original cut-paper theatre: torn captions, travelling props and an origami bird."""
 import math
 from functools import lru_cache
@@ -48,6 +49,7 @@ class PapierFilm(CarnetFilm):
             x,y,r,b=xy;paper(d,(x+18,y-13,min(r-18,x+115),y+14),color,False)
 
     def visual(self,k,u):
+        if self.scenes[k]["visual"] in ACTIONS:return draw_action(self,k,u)
         scene=self.scenes[k];kind=scene['visual'];labels=scene['labels'][:3]
         im=Image.new('RGBA',(1000,760));d=ImageDraw.Draw(im)
         if kind=='target':

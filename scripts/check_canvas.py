@@ -1,4 +1,4 @@
-"""Real Chromium: eight directions, eight diagrams, two layouts, local media export."""
+"""Real Chromium: eight directions, thirteen diagrams, two layouts, local media export."""
 import sys,json,tempfile,os,subprocess
 import imageio_ffmpeg
 from pathlib import Path
@@ -8,19 +8,20 @@ from moviepy import VideoFileClip
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'studio'))
 from renderer_canvas import canvas_page,payload_for
 from renderer import render
+from scene_actions import VISUALS
 from batches import BatchRequest,validate_batch
 from social_assets import make_thumbnail
 
 with tempfile.TemporaryDirectory() as tmp:
- out=Path(tmp);kinds=['flow','cycle','compare','steps','target','people','chart','question']
+ out=Path(tmp);kinds=list(VISUALS)
  data={'scenes':[{'title':'Comprendre le changement','text':'Un exemple pour comprendre.','visual':kind,'labels':['Observation','Action','Résultat']} for kind in kinds]}
- (out/'Chronologie.json').write_text(json.dumps([{'start':i*5,'end':i*5+4.7} for i in range(8)]),encoding='utf-8')
+ (out/'Chronologie.json').write_text(json.dumps([{'start':i*5,'end':i*5+4.7} for i in range(len(kinds))]),encoding='utf-8')
  (out/'Mots-alignes.json').write_text(json.dumps({'words':[{'cue':0,'text':'Comprendre','start':0,'end':4}]}),encoding='utf-8')
  for theme,alias in [('isometrique','scènes isométriques'),('tableau','tableau blanc'),('swiss','Swiss Motion'),('blueprint','Blueprint'),('pictogrammes','pictogrammes animés'),('chaine','chaîne de production'),('personnages','personnages dessinés'),('metro','plan de métro')]:
   items,_=validate_batch(BatchRequest(csv=f'titre;description;charte;voix\nUn exemple;Une description suffisamment longue;{alias};duo'))
   assert items[0]['theme']==theme and items[0]['voice']=='Duo-Homme-Femme'
   for aspect in ['reel','standard']:
-   cfg={'theme':theme,'format':aspect,'title':'Une nouvelle direction'};payload=payload_for(out,cfg,data,40)
+   cfg={'theme':theme,'format':aspect,'title':'Une nouvelle direction'};payload=payload_for(out,cfg,data,len(kinds)*5)
    with canvas_page(payload) as (page,errors):
     for i,kind in enumerate(kinds):
      shots=[]
@@ -41,4 +42,4 @@ with tempfile.TemporaryDirectory() as tmp:
    pcm=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-i',str(out/'Video.mp4'),'-vn','-f','s16le','-ac','1','-ar','24000','pipe:1'],creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
    assert len(pcm)>20000 and np.max(np.abs(np.frombuffer(pcm,dtype=np.int16).astype(float)))>650
   assert progress[-1]==100 and progress==sorted(progress)
-  print('OK:',theme,'aliases, 8 diagrams, 2 formats, text bounds, motion, thumbnails, H.264/AAC',flush=True)
+  print('OK:',theme,'aliases, 13 diagrams, 2 formats, text bounds, motion, thumbnails, H.264/AAC',flush=True)

@@ -1,3 +1,4 @@
+from scene_actions import ACTIONS,draw_action
 """Parameterized original motion design, reusable directions and native aspect layouts."""
 import json,math
 from functools import lru_cache
@@ -63,6 +64,7 @@ class Film:
         elif index%4==2:art.person(d,x,y,size,ok=False)
         else:art.check(d,x,y,size,c)
     def visual(self,k,u):
+        if self.scenes[k]["visual"] in ACTIONS:return draw_action(self,k,u)
         scene=self.scenes[k];kind=scene['visual'];labels=scene['labels'];layer=Image.new('RGBA',(1000,760));d=ImageDraw.Draw(layer);c=self.colors
         if kind in ['flow','cycle']:
             for j,label in enumerate(labels):
