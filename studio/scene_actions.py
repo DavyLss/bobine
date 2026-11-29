@@ -2,14 +2,16 @@
 import math,re,unicodedata
 from PIL import Image,ImageDraw
 import motion as m
+from lemo_math import gear_points,mesh_angle,explode_of
 
-ACTIONS=('handoff','branch','repair','reveal','balance','bridge','domino','orbit','stack','spotlight')
+ACTIONS=('handoff','branch','repair','reveal','balance','bridge','domino','orbit','stack','spotlight','mechanism','exploded','workshop')
 VISUALS=('flow','cycle','compare','steps','target','people','chart','question',*ACTIONS)
 
 def plan_actions(scenes):
     """Choose supported actions from the narrative, not from random decoration."""
     rules=[('repair',r'corrig|repar|resou|retabl|restaur'),('branch',r'\bsi\b|choisi|choix|alternative|selon'),
            ('handoff',r'transmet|partag|pass.*relais|echang|confie|collabor'),('reveal',r'observ|inspect|detail|diagnost|identif|examin|journal'),
+           ('mechanism',r'engren|mecan|coordin|synchron'),('exploded',r'composant|decompos|assembl|architecture'),('workshop',r'manipul|soulev|atelier|deplac'),
            ('bridge',r'reli|connect|lien|pont'),('domino',r'consequence|declench|cascade|impact'),
            ('orbit',r'interact|depend|autour|ecosystem'),('stack',r'construi|ajout|cumul|fondation'),('spotlight',r'essentiel|attention|concentr|important'),
            ('balance',r'compromis|arbitr|equilibr|prioris|\bcout|contrepartie')]
@@ -21,7 +23,7 @@ def plan_actions(scenes):
         matches=[kind for kind,pattern in rules if re.search(pattern,text)]
         if i==len(scenes)-1:selected='question'
         else:
-            preferred=[*matches,original,'reveal','spotlight','flow','people','steps','stack','orbit','compare','target','bridge','cycle','domino','chart','balance','branch','handoff','repair']
+            preferred=[*matches,original,'reveal','spotlight','flow','people','steps','stack','orbit','compare','target','bridge','cycle','domino','chart','balance','branch','handoff','repair','mechanism','exploded','workshop']
             selected=next(kind for kind in preferred if kind in VISUALS and kind not in used)
         scene['visual']=selected;used.add(selected)
         if selected!=original:changes.append({'plan':i+1,'before':original,'after':selected,'reason':'Action narrative disponible, sans répétition dans la vidéo'})
@@ -89,6 +91,33 @@ def draw_action(film,k,u):
         dot(x,y+r*.3,18,c[1]);d.line((x,y-r*.1,x,y+r*.05),fill=c[1],width=5)
         label(labels[0],250,110,400);label(labels[1],520,650,720)
         if len(labels)>2:label(labels[2],260,590,300)
+    elif kind=='mechanism':
+        centers=[(350,370),(550,370)];rotation=p*math.pi*.85;second=mesh_angle(rotation,24,16,*centers)
+        for i,(teeth,rot) in enumerate([(24,rotation),(16,second)]):
+            x,y=centers[i];d.polygon(gear_points(x,y,teeth,10,rot),fill=c[i],outline=ink,width=4)
+            d.ellipse((x-22,y-22,x+22,y+22),outline=ink,width=5)
+            d.line((x,y,x+teeth*5*.65*math.cos(rot),y+teeth*5*.65*math.sin(rot)),fill=ink,width=6)
+        label(labels[0],280,590);label(labels[1],710,590)
+        if len(labels)>2:label(labels[2],500,130,750)
+    elif kind=='exploded':
+        E=m.ease(p/.48)*(1-m.ease((p-.55)/.45));d.line((500,110,500,640),fill=c[1],width=2)
+        for j,(part,y,offset) in enumerate([('base',510,0),('mast',370,-115),('big',230,-140)]):
+            e=explode_of(part,E);yy=y+offset*e;xx=500+(j-1)*120*e
+            box(xx-170,yy-40,340,80)
+            d.line((xx-170,yy+40,xx-145,yy+65,xx+195,yy+65,xx+170,yy+40),fill=ink,width=3)
+            label(labels[j%len(labels)],xx,yy-12,290)
+    elif kind=='workshop':
+        walk=m.ease(p/.33);place=m.ease((p-.78)/.22);lift=m.ease((p-.35)/.35)-.15*place;x=220+330*walk+150*place
+        d.line((90,625,920,625),fill=ink,width=4);box(680,330,200,35,c[1])
+        d.line((710,365,710,610),fill=ink,width=8);d.line((850,365,850,610),fill=ink,width=8)
+        # Pillow adaptation of walking/lifting; Canvas uses the original Lemo rig.
+        dot(x,345,28,ink);box(x-32,390,64,100,c[0]);swing=math.sin(walk*20)*22 if 0<p<.33 else 0
+        d.line((x-15,490,x-24+swing,610),fill=ink,width=12);d.line((x+15,490,x+24-swing,610),fill=ink,width=12)
+        hand_y=450-195*lift
+        for direction in [-1,1]:d.line((x+direction*33,405,x+direction*60,hand_y),fill=ink,width=10)
+        px=m.mix(x,760,place);py=m.mix(450-195*lift,300,place);box(px-48,py-30,96,60,c[1])
+        label(labels[0],230,710);label(labels[1],770,710)
+        if len(labels)>2:label(labels[2],500,130,750)
     elif kind=='bridge':
         box(100,420,250,150);box(650,420,250,150)
         d.line((350,420,650,420),fill=c[0],width=round(4+18*p))

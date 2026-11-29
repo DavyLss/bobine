@@ -11,14 +11,14 @@ changes=plan_actions(scenes)
 assert [s['visual'] for s in scenes]==[*ACTIONS[:5],'flow','question']
 assert len(changes)==6
 # Even a model returning the same composition everywhere must yield unique plans.
-for n in [3,4,16,18]:
+for n in [3,4,16,len(VISUALS)]:
  for original in VISUALS:
   repeated=[{'title':'Expliquer','text':'Une idée à comprendre.','visual':original,'labels':['Départ','Arrivée']} for _ in range(n)]
   plan_actions(repeated)
   assert len({s['visual'] for s in repeated})==n
   assert repeated[-1]['visual']=='question'
   assert not plan_actions(repeated), 'Planning must be stable on repeated calls'
-try:plan_actions([dict(scenes[0]) for _ in range(19)])
+try:plan_actions([dict(scenes[0]) for _ in range(len(VISUALS)+1)])
 except ValueError:pass
 else:raise AssertionError('Unsupported count must be rejected')
 scenes=[{'title':'Un exemple','text':'','visual':kind,'labels':['Départ','Arrivée','Explication']} for kind in ACTIONS]
@@ -32,4 +32,4 @@ with tempfile.TemporaryDirectory() as tmp:
    for i in range(len(scenes)):
     a=film.frame(i*5+.3);b=film.frame(i*5+3.5)
     assert np.mean(np.abs(a.astype(float)-b.astype(float)))>.01
-print('OK: unique planning up to 18 plans, closing reserved, ten actions; dark/light, both formats, movement.')
+print('OK: unique planning up to catalogue capacity, closing reserved, thirteen actions; dark/light, both formats, movement.')

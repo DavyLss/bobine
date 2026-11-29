@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/lemomo-ai/lemo-opuscar",
   "revision": "439b98af08b04400f8fd8a8dd19cd773c0c96532",
-  "modification": "Copyright header added; source code otherwise unchanged. No style prompts, films, music, fonts or voice tracks included.",
+  "modification": "Original lib.js, engine.js and kit.js unchanged except copyright header. mechanics.js contains attributed excerpts; see per-file details. No upstream prompts, films, music, fonts or voice tracks.",
   "files": {
     "engine.js": {
       "source": "styles/isometric-picture-book/demo/engine.js",
@@ -17,6 +17,27 @@
       "source": "core/lib.js",
       "sha256": "3da2b7b11aa106512c4fd202498b5fec4023e5f3dd5642e4b02d5805b8ff1708",
       "license": "MIT"
+    },
+    "mechanics.js": {
+      "sources": [
+        {
+          "source": "styles/blueprint/demo/draw.js",
+          "sha256": "a1a6b0f3f78bca6cfe0e11dbe1a93dd747439a3a4ea6a8cdd12a4ceca2fb3dee"
+        },
+        {
+          "source": "styles/blueprint/demo/machine.js",
+          "sha256": "4d436ac9f4df915096817eafc160e7fa56b43a89057b275a4c2d42ea30ff4f78"
+        }
+      ],
+      "functions": [
+        "gearPts",
+        "meshAngle",
+        "explodeOf"
+      ],
+      "license": "MIT",
+      "modification": "Extracted functions with their mathematical constants; removed drawing/camera dependencies. Bobine scenes use generic parts and palette.",
+      "python_port": "studio/lemo_math.py (gear_points, mesh_angle, explode_of; equivalent Python maths)",
+      "adapted_sha256": "3c6f3793dd5248c90dc173747a801f9a99cc0ffc70d3f080bff81127cfb763fa"
     }
   }
 }

@@ -62,9 +62,9 @@ Source figée : [Lemo-Opuscar, révision 439b98af](https://github.com/lemomo-ai/
 Aucun guide Markdown, prompt STYLE.md, film, personnage Clawd, musique, police ou piste de voix du projet source n'est redistribué. Les présentes règles sont rédigées pour Bobine. Consulter [les notices tierces](../../THIRD_PARTY_NOTICES.md).
 
 
-## Dix scènes d’action communes
+## Treize scènes d’action communes
 
-Les douze directions acceptent dix-huit compositions au total. Les dix compositions d’action ne sont pas des directions supplémentaires : elles utilisent les couleurs et la typographie de la charte choisie.
+Les douze directions acceptent vingt et une compositions au total. Les treize compositions d’action ne sont pas des directions supplémentaires : elles utilisent les couleurs et la typographie de la charte choisie.
 
 - `handoff` : deux personnages se transmettent un objet.
 - `branch` : un objet parcourt un embranchement illustratif, sans prétendre calculer une décision.
@@ -81,3 +81,12 @@ Les douze directions acceptent dix-huit compositions au total. Les dix compositi
 Chaque composition est autorisée une seule fois par vidéo. La question finale est réservée dès le départ ; une proposition déjà utilisée est remplacée par une composition encore disponible. Le catalogue couvre les 16 plans maximum actuels ; au-delà de sa capacité, le contrôle refuse explicitement le scénario. La règle est indépendante pour chaque vidéo d’un lot et conserve les paroles ainsi que les labels.
 
 Le modèle local peut les choisir dès le scénario. Un second passage repère les actions exprimées dans les paroles et privilégie une composition compatible encore inutilisée. Il conserve la question finale et utilise les compositions génériques disponibles lorsque les actions les plus pertinentes ont déjà été utilisées. Le fichier `Mise-en-scene.json` trace les choix. Les scènes restent des animations paramétrées : les décors et personnages ne sont pas générés librement.
+
+
+### Adaptations de mécanismes Lemo
+
+- `mechanism` : deux engrenages sont couplés par leur nombre de dents et tournent à des vitesses liées. Géométrie `gearPts` et calcul `meshAngle` extraits du code Blueprint de Lemo.
+- `exploded` : trois composants se séparent, offrent une pause de lecture, puis se réassemblent. Progression différée par pièce via `explodeOf` ; les pièces et labels sont propres à Bobine.
+- `workshop` : un personnage marche avec un objet, le soulève puis le pose sur un support. Les huit directions Canvas exécutent le rig Lemo `drawPerson` et `caseBox` ; les quatre directions Pillow utilisent une adaptation 2D du geste.
+
+Ces animations restent dans le catalogue commun et respectent l’unicité par vidéo. Elles sont adaptées en palette, échelle, labels et durée ; elles ne sont pas les films de démonstration complets de Lemo. Aucun nouveau modèle ni service distant n’est requis. Les sources MIT, leurs fonctions et les modifications sont tracées dans `studio/canvas/vendor/lemo/PROVENANCE.json` et `THIRD_PARTY_NOTICES.md`.

@@ -1,4 +1,4 @@
-"""Real Chromium: eight directions, eighteen diagrams, two layouts, local media export."""
+"""Real Chromium: eight directions, twenty-one diagrams, two layouts, local media export."""
 import sys,json,tempfile,os,subprocess
 import imageio_ffmpeg
 from pathlib import Path
@@ -9,6 +9,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'studio'))
 from renderer_canvas import canvas_page,payload_for
 from renderer import render
 from scene_actions import VISUALS
+from lemo_math import gear_points,mesh_angle,explode_of
 from batches import BatchRequest,validate_batch
 from social_assets import make_thumbnail
 
@@ -23,6 +24,11 @@ with tempfile.TemporaryDirectory() as tmp:
   for aspect in ['reel','standard']:
    cfg={'theme':theme,'format':aspect,'title':'Une nouvelle direction'};payload=payload_for(out,cfg,data,len(kinds)*5)
    with canvas_page(payload) as (page,errors):
+    # Verify extracted JS and Python ports agree, including staggered assembly.
+    actual=page.evaluate("""async()=>{const m=await import('./vendor/lemo/mechanics.js');return {points:m.gearPts(350,370,24,10,.4),angle:m.meshAngle(.4,24,16,[350,370],[550,370]),explode:[0,.4,1].map(p=>m.explodeOf('big',p))};}""")
+    assert np.allclose(actual['points'],gear_points(350,370,24,10,.4))
+    assert np.isclose(actual['angle'],mesh_angle(.4,24,16,[350,370],[550,370]))
+    assert np.allclose(actual['explode'],[explode_of('big',p) for p in [0,.4,1]])
     for i,kind in enumerate(kinds):
      shots=[]
      for dt in [.45,2.8]:
@@ -42,4 +48,4 @@ with tempfile.TemporaryDirectory() as tmp:
    pcm=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-i',str(out/'Video.mp4'),'-vn','-f','s16le','-ac','1','-ar','24000','pipe:1'],creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
    assert len(pcm)>20000 and np.max(np.abs(np.frombuffer(pcm,dtype=np.int16).astype(float)))>650
   assert progress[-1]==100 and progress==sorted(progress)
-  print('OK:',theme,'aliases, 18 diagrams, 2 formats, text bounds, motion, thumbnails, H.264/AAC',flush=True)
+  print('OK:',theme,'aliases, 21 diagrams, 2 formats, text bounds, motion, thumbnails, H.264/AAC',flush=True)
