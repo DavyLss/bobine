@@ -3,7 +3,7 @@ let mode='single',selectedBatch=null,csvText=null,csvValid=false,csvLoading=fals
 const stages=['scenario','voice','alignment','render','verify','metadata'];
 const names={queued:'En attente',running:'En cours',scenario:'Scénario',voice:'Narration',alignment:'Sous-titres',render:'Animation & rendu',verify:'Contrôle de l’export',done:'Terminée',failed:'Échec',cancelled:'Annulée',interrupted:'Interrompue'};
 const duration=s=>s>=60?`${Math.floor(s/60)} min${Math.round(s%60)?' '+Math.round(s%60):''}`:`${Math.round(s)} s`;
-const themeName=t=>({dark:'Atelier sombre',light:'Éditorial clair',carnet:'Carnet animé',papier:'Papier découpé',isometrique:'Scènes isométriques',tableau:'Tableau blanc',swiss:'Swiss Motion'}[t]||'Éditorial clair');
+const themeName=t=>({dark:'Atelier sombre',light:'Éditorial clair',carnet:'Carnet animé',papier:'Papier découpé',isometrique:'Scènes isométriques',tableau:'Tableau blanc',swiss:'Swiss Motion',blueprint:'Blueprint',pictogrammes:'Pictogrammes animés',chaine:'Chaîne de production',personnages:'Personnages dessinés',metro:'Plan de métro'}[t]||'Éditorial clair');
 function markLastTheme(theme){for(const radio of document.querySelectorAll('input[name=theme]'))$('last-'+radio.value)?.classList.toggle('hidden',radio.value!==theme);}
 function element(tag,className,text){const e=document.createElement(tag);if(className)e.className=className;if(text!==undefined)e.textContent=text;return e;}
 function settings(){return {theme:form.elements.theme.value,duration:Number($('duration').value),format:form.elements.format.value,voice:$('voice').value,...(window.studioSocial?window.studioSocial.generationSettings():{})};}

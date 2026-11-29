@@ -60,7 +60,7 @@ Les erreurs de réouverture sont consignées dans `.local/tray-error.log`. Les e
 
 ## Moteur Canvas local
 
-Les directions Scènes isométriques, Tableau blanc et Swiss Motion utilisent Playwright et son Chromium associé. Sous Windows, `Installer.ps1` installe les deux. Pour mettre à niveau une installation existante, relancer `Installer.ps1 -SkipModels` afin de conserver les modèles déjà téléchargés.
+Les huit directions Canvas utilisent Playwright et son Chromium associé. Le deuxième lot réutilise le moteur déjà installé, sans dépendance supplémentaire. Sous Windows, `Installer.ps1` installe les deux. Pour mettre à niveau une installation existante, relancer `Installer.ps1 -SkipModels` afin de conserver les modèles déjà téléchargés.
 
 Dans l’environnement Python du studio, installation manuelle :
 

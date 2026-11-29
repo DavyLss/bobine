@@ -2,10 +2,11 @@
 import {ss,seg,lerp,eo} from './vendor/lemo/lib.js';
 import {Iso,tri} from './vendor/lemo/engine.js';
 import {drawPerson} from './vendor/lemo/kit.js';
+import {drawBlueprint,drawPictograms,drawAssembly,drawFigures,drawTransit} from './lot2.js';
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
 let film, W,H,vertical,boxes=[];
-const names={isometrique:'SCÈNES ISOMÉTRIQUES',tableau:'TABLEAU BLANC',swiss:'SWISS MOTION'};
-const colors={isometrique:['#F1EEE5','#263631','#317C70','#BE603E'],tableau:['#FCFCF7','#293E48','#236EAC','#C9533C'],swiss:['#EEEDE7','#181818','#D53524','#181818']};
+const names={isometrique:'SCÈNES ISOMÉTRIQUES',tableau:'TABLEAU BLANC',swiss:'SWISS MOTION',blueprint:'BLUEPRINT',pictogrammes:'PICTOGRAMMES ANIMÉS',chaine:'CHAÎNE DE PRODUCTION',personnages:'PERSONNAGES DESSINÉS',metro:'PLAN DE MÉTRO'};
+const colors={isometrique:['#F1EEE5','#263631','#317C70','#BE603E'],tableau:['#FCFCF7','#293E48','#236EAC','#C9533C'],swiss:['#EEEDE7','#181818','#D53524','#181818'],blueprint:['#153452','#E8F4FF','#306E9A','#9AD8EE'],pictogrammes:['#F4C647','#252E3B','#224D87','#C74D34'],chaine:['#172A32','#F2F0E8','#28766E','#E5AF48'],personnages:['#F5F3F9','#302C40','#6451A0','#BE5A45'],metro:['#14213B','#EDF3FA','#BD4937','#46B4A3']};
 function text(s,x,y,size=32,color,align='left',weight=600){g.font=`${weight} ${size}px Arial, sans-serif`;g.fillStyle=color||colors[film.theme][1];g.textAlign=align;g.textBaseline='middle';g.fillText(s,x,y);const w=g.measureText(s).width,x0=x-(align==='center'?w/2:align==='right'?w:0),m=g.getTransform(),pts=[[x0,y-size*.6],[x0+w,y-size*.6],[x0+w,y+size*.6],[x0,y+size*.6]].map(([a,b])=>m.transformPoint({x:a,y:b}));boxes.push({text:s,x0:Math.min(...pts.map(p=>p.x)),y0:Math.min(...pts.map(p=>p.y)),x1:Math.max(...pts.map(p=>p.x)),y1:Math.max(...pts.map(p=>p.y))});}
 function lines(s,width,size,weight=700){g.font=`${weight} ${size}px Arial, sans-serif`;let rows=[],row='';for(const w of String(s).split(/\s+/)){const next=(row+' '+w).trim();if(row&&g.measureText(next).width>width){rows.push(row);row=w;}else row=next;}if(row)rows.push(row);return rows;}
 function fit(s,width,size,max=3){let rows;do{rows=lines(s,width,size);if(rows.length<=max&&rows.every(r=>g.measureText(r).width<=width))return {rows,size};size-=2;}while(size>16);return {rows,size};}
@@ -107,7 +108,10 @@ window.render=t=>{
  boxes.push({id:'title',text:scene.title,x0:tx,y0:ty-title.size*.6,x1:tx+(vertical?920:575),y1:ty+title.rows.length*title.size*1.16});
  if(film.theme==='swiss'){g.fillStyle=colors.swiss[2];g.fillRect(75,vertical?390:500,vertical?930:540,8);}
  g.save();g.translate(vertical?40:770,vertical?465:110);g.scale(vertical?1:1.06,vertical?1:1.06);
- ({tableau:whiteboard,swiss,isometrique:isometric})[film.theme](scene,u,span);g.restore();caption(t);
+ const extra={blueprint:drawBlueprint,pictogrammes:drawPictograms,chaine:drawAssembly,personnages:drawFigures,metro:drawTransit};
+ if(extra[film.theme])extra[film.theme]({g,text,blockText,line,box,circle,arrow,icon,palette:colors[film.theme]},scene,u,span);
+ else ({tableau:whiteboard,swiss,isometrique:isometric})[film.theme](scene,u,span);
+ g.restore();caption(t);
  text(`${String(k+1).padStart(2,'0')} / ${String(film.scenes.length).padStart(2,'0')}`,75,H-110,23,colors[film.theme][1]);
  g.fillStyle=colors[film.theme][2];g.fillRect(75,H-75,(W-150)*Math.min(1,t/film.duration),5);
 };

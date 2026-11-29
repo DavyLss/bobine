@@ -1,4 +1,4 @@
-"""Real Chromium: three directions, eight diagrams, two layouts, local media export."""
+"""Real Chromium: eight directions, eight diagrams, two layouts, local media export."""
 import sys,json,tempfile,os,subprocess
 import imageio_ffmpeg
 from pathlib import Path
@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as tmp:
  data={'scenes':[{'title':'Comprendre le changement','text':'Un exemple pour comprendre.','visual':kind,'labels':['Observation','Action','Résultat']} for kind in kinds]}
  (out/'Chronologie.json').write_text(json.dumps([{'start':i*5,'end':i*5+4.7} for i in range(8)]),encoding='utf-8')
  (out/'Mots-alignes.json').write_text(json.dumps({'words':[{'cue':0,'text':'Comprendre','start':0,'end':4}]}),encoding='utf-8')
- for theme,alias in [('isometrique','scènes isométriques'),('tableau','tableau blanc'),('swiss','Swiss Motion')]:
+ for theme,alias in [('isometrique','scènes isométriques'),('tableau','tableau blanc'),('swiss','Swiss Motion'),('blueprint','Blueprint'),('pictogrammes','pictogrammes animés'),('chaine','chaîne de production'),('personnages','personnages dessinés'),('metro','plan de métro')]:
   items,_=validate_batch(BatchRequest(csv=f'titre;description;charte;voix\nUn exemple;Une description suffisamment longue;{alias};duo'))
   assert items[0]['theme']==theme and items[0]['voice']=='Duo-Homme-Femme'
   for aspect in ['reel','standard']:

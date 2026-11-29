@@ -61,7 +61,7 @@ def make_thumbnail(out,config,text,vertical):
     dark=config.get('theme','dark')=='dark';carnet=config.get('theme')=='carnet';papier=config.get('theme')=='papier'
     ink='#F5EDDA' if papier else '#262923' if carnet else '#F4E8CC' if dark else '#17202B';accent='#E2BD50' if papier else '#24675F' if carnet else '#E4B75B' if dark else '#2364D2'
     with Image.open(out/'Poster.jpg') as poster:background=ImageOps.fit(poster.convert('RGB'),(w,h)).filter(ImageFilter.GaussianBlur(35))
-    canvas_palette={'isometrique':('#263631','#317C70','#F1EEE5'),'tableau':('#293E48','#236EAC','#FCFCF7'),'swiss':('#181818','#D53524','#EEEDE7')}.get(config.get('theme'))
+    canvas_palette={'isometrique':('#263631','#317C70','#F1EEE5'),'tableau':('#293E48','#236EAC','#FCFCF7'),'swiss':('#181818','#D53524','#EEEDE7'),'blueprint':('#E8F4FF','#9AD8EE','#153452'),'pictogrammes':('#252E3B','#224D87','#F4C647'),'chaine':('#F2F0E8','#E5AF48','#172A32'),'personnages':('#302C40','#6451A0','#F5F3F9'),'metro':('#EDF3FA','#46B4A3','#14213B')}.get(config.get('theme'))
     if canvas_palette:ink,accent,_=canvas_palette
     tint=Image.new('RGB',(w,h),canvas_palette[2] if canvas_palette else '#45665E' if papier else '#F0EBE0' if carnet else '#18191D' if dark else '#F5F7FB');background=Image.blend(background,tint,.88)
     draw=ImageDraw.Draw(background);margin=80
@@ -79,7 +79,7 @@ def make_thumbnail(out,config,text,vertical):
     for i,(cx,color) in enumerate(zip(centers,colors)):
         draw.rounded_rectangle((cx-60,cy-65,cx+60,cy+65),radius=22,fill=tint.getpixel((0,0)),outline=color,width=4)
         draw.text((cx,cy),str(i+1),font=font(50),fill=color,anchor='mm')
-    brand={'isometrique':'SCÈNES ISOMÉTRIQUES','tableau':'TABLEAU BLANC','swiss':'SWISS MOTION'}.get(config.get('theme')) or ('PAPIER DÉCOUPÉ' if papier else 'CARNET ANIMÉ' if carnet else 'ATELIER SOMBRE' if dark else 'ÉDITORIAL CLAIR')
+    brand={'isometrique':'SCÈNES ISOMÉTRIQUES','tableau':'TABLEAU BLANC','swiss':'SWISS MOTION','blueprint':'BLUEPRINT','pictogrammes':'PICTOGRAMMES ANIMÉS','chaine':'CHAÎNE DE PRODUCTION','personnages':'PERSONNAGES DESSINÉS','metro':'PLAN DE MÉTRO'}.get(config.get('theme')) or ('PAPIER DÉCOUPÉ' if papier else 'CARNET ANIMÉ' if carnet else 'ATELIER SOMBRE' if dark else 'ÉDITORIAL CLAIR')
     if vertical:draw.text((margin,h-100),brand,font=font(23),fill=accent)
     else:draw.text((w-margin,margin+40),brand,font=font(21),fill=accent,anchor='ra')
     path=out/('Miniature-Reel.jpg' if vertical else 'Miniature-YouTube.jpg');background.save(path,quality=94,optimize=True)

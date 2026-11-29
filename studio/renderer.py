@@ -134,7 +134,8 @@ class Film:
         if t>self.duration-.45:im=Image.blend(self.bg,im,max(0,(self.duration-t)/.45))
         return np.asarray(im.convert('RGB'))
 def render(out,config,data,progress):
-    if config.get('theme') in {'isometrique','tableau','swiss'}:
+    from renderer_canvas import THEMES
+    if config.get('theme') in THEMES:
         from renderer_canvas import render as render_canvas
         return render_canvas(out,config,data,progress)
     if config.get('theme')=='carnet':

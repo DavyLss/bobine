@@ -9,7 +9,7 @@ import imageio_ffmpeg
 from moviepy import AudioFileClip
 from encoding import encoder
 
-THEMES={'isometrique','tableau','swiss'}
+THEMES={'isometrique','tableau','swiss','blueprint','pictogrammes','chaine','personnages','metro'}
 ROOT=Path(__file__).resolve().parent/'canvas'
 
 class Assets(SimpleHTTPRequestHandler):
