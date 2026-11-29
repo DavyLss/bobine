@@ -61,7 +61,9 @@ def make_thumbnail(out,config,text,vertical):
     dark=config.get('theme','dark')=='dark';carnet=config.get('theme')=='carnet';papier=config.get('theme')=='papier'
     ink='#F5EDDA' if papier else '#262923' if carnet else '#F4E8CC' if dark else '#17202B';accent='#E2BD50' if papier else '#24675F' if carnet else '#E4B75B' if dark else '#2364D2'
     with Image.open(out/'Poster.jpg') as poster:background=ImageOps.fit(poster.convert('RGB'),(w,h)).filter(ImageFilter.GaussianBlur(35))
-    tint=Image.new('RGB',(w,h),'#45665E' if papier else '#F0EBE0' if carnet else '#18191D' if dark else '#F5F7FB');background=Image.blend(background,tint,.88)
+    canvas_palette={'isometrique':('#263631','#317C70','#F1EEE5'),'tableau':('#293E48','#236EAC','#FCFCF7'),'swiss':('#181818','#D53524','#EEEDE7')}.get(config.get('theme'))
+    if canvas_palette:ink,accent,_=canvas_palette
+    tint=Image.new('RGB',(w,h),canvas_palette[2] if canvas_palette else '#45665E' if papier else '#F0EBE0' if carnet else '#18191D' if dark else '#F5F7FB');background=Image.blend(background,tint,.88)
     draw=ImageDraw.Draw(background);margin=80
     draw.rounded_rectangle((margin,margin,margin+160,margin+8),radius=4,fill=accent)
     label='À COMPRENDRE' if vertical else 'EXPLICATION SIMPLE'
@@ -72,11 +74,12 @@ def make_thumbnail(out,config,text,vertical):
     # A small object composition reprises the approved editorial vocabulary.
     cy=h*.76 if vertical else 585;centers=[margin+75,margin+255,margin+435]
     colors=[accent,'#B54F3D' if papier else '#CB4F78' if dark else '#7753C6','#69AAA4' if dark else '#167F72']
+    if canvas_palette:colors=[accent,ink,accent]
     draw.line((centers[0],cy,centers[-1],cy),fill=colors[-1],width=5)
     for i,(cx,color) in enumerate(zip(centers,colors)):
         draw.rounded_rectangle((cx-60,cy-65,cx+60,cy+65),radius=22,fill=tint.getpixel((0,0)),outline=color,width=4)
         draw.text((cx,cy),str(i+1),font=font(50),fill=color,anchor='mm')
-    brand='PAPIER DÉCOUPÉ' if papier else 'CARNET ANIMÉ' if carnet else 'ATELIER SOMBRE' if dark else 'ÉDITORIAL CLAIR'
+    brand={'isometrique':'SCÈNES ISOMÉTRIQUES','tableau':'TABLEAU BLANC','swiss':'SWISS MOTION'}.get(config.get('theme')) or ('PAPIER DÉCOUPÉ' if papier else 'CARNET ANIMÉ' if carnet else 'ATELIER SOMBRE' if dark else 'ÉDITORIAL CLAIR')
     if vertical:draw.text((margin,h-100),brand,font=font(23),fill=accent)
     else:draw.text((w-margin,margin+40),brand,font=font(21),fill=accent,anchor='ra')
     path=out/('Miniature-Reel.jpg' if vertical else 'Miniature-YouTube.jpg');background.save(path,quality=94,optimize=True)

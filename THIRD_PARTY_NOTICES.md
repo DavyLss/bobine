@@ -4,6 +4,16 @@ La [licence MIT du dépôt](LICENSE) couvre les contributions spécifiques au pr
 
 ## Bibliothèques principales
 
+### Code Lemo-Opuscar inclus
+
+Bobine réutilise trois fichiers de [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar), par Lemomo / LemoLab, à la révision `439b98af08b04400f8fd8a8dd19cd773c0c96532` : `core/lib.js` et `styles/isometric-picture-book/demo/{engine,kit}.js`. Ils sont distribués sous MIT dans [studio/canvas/vendor/lemo](studio/canvas/vendor/lemo/), avec la [licence](studio/canvas/vendor/lemo/LICENSE.txt) et un [manifeste de provenance](studio/canvas/vendor/lemo/PROVENANCE.json). Un en-tête de copyright est ajouté, sans autre changement à ces fichiers. Les contributions de Bobine et ses scènes paramétrables restent sous sa licence MIT.
+
+Copyright (c) 2026 SecondFirst Pty Ltd, trading as LemoLab. Les guides et prompts Markdown soumis à CC BY-NC, les films, voix, musiques, polices, personnages et marques tiers de ce dépôt ne sont pas inclus.
+
+### Moteur de rendu Canvas
+
+**Playwright Python 1.65.2** est sous Apache-2.0 ([source officielle](https://github.com/microsoft/playwright-python)). Son installation récupère un Chromium associé à la version de Playwright ; Chromium et ses composants conservent leurs licences propres. Le navigateur n'est pas versionné dans Bobine. Les fichiers LICENSE et notices fournis dans sa distribution doivent être conservés si un installateur embarque ultérieurement ce binaire. **greenlet 3.5.6**, dépendance du pilote, conserve sa licence MIT/PSF et ses notices ([source](https://github.com/python-greenlet/greenlet)).
+
 Les paquets sont installés depuis leurs distributions officielles et ne sont pas recopiés dans le dépôt. Les pages PyPI ci-dessous documentent les versions déclarées ; conserver les textes de licence et notices livrés avec les paquets et leurs composants lors d’une redistribution.
 
 | Composant | Version déclarée | Licence déclarée / source |

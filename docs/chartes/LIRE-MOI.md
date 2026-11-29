@@ -1,12 +1,13 @@
-# Quatre directions réutilisables
+# Sept directions réutilisables
 
 - `Clair/Charte-reutilisable.md` : fond clair, objets et cartes éditoriales.
 - `Clair/Apparitions-reutilisables.md` : réglages renforcés des apparitions et rebonds.
 - `Atelier-Sombre/Charte-reutilisable.md` : scène sombre, objets illustrés et sous-titres en capitales.
 - [Carnet animé](CARNET-ANIME.md) : papier et encre, titres éditoriaux et guide optique.
 - [Papier découpé](PAPIER-DECOUPE.md) : théâtre de collage, bandeaux découpés et oiseau origami original.
+- [Scènes isométriques, Tableau blanc et Swiss Motion](DIRECTIONS-CANVAS.md) : trois modèles Canvas locaux avec perspectives et personnages, tracés progressifs ou typographie animée.
 
-Les chartes d'origine restent dans les dossiers des vidéos précédentes. Ce dossier rassemble les directions disponibles dans Bobine ; les quatre acceptent les formats Reel et standard et les voix homme, femme ou Duo.
+Les chartes d'origine restent dans les dossiers des vidéos précédentes. Ce dossier rassemble les sept directions disponibles dans Bobine ; elles acceptent les formats Reel et standard et les voix homme, femme ou Duo.
 
 ## Identité vocale commune
 

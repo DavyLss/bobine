@@ -13,6 +13,7 @@ $('voice').value='Narratrice-Femme-01';$('voice').dispatchEvent(new w.Event('cha
 $('voice').value='Duo-Homme-Femme';$('voice').dispatchEvent(new w.Event('change',{bubbles:true}));assert.match($('launch-summary').textContent,/Duo/);
 d.querySelector('[name=theme][value=carnet]').checked=true;d.querySelector('[name=theme][value=carnet]').dispatchEvent(new w.Event('change',{bubbles:true}));assert.match($('launch-summary').textContent,/Carnet animé/);
 d.querySelector('[name=theme][value=papier]').checked=true;d.querySelector('[name=theme][value=papier]').dispatchEvent(new w.Event('change',{bubbles:true}));assert.match($('launch-summary').textContent,/Papier découpé/);
+for(const [theme,label] of [['isometrique','Scènes isométriques'],['tableau','Tableau blanc'],['swiss','Swiss Motion']]){d.querySelector(`[name=theme][value=${theme}]`).checked=true;d.querySelector(`[name=theme][value=${theme}]`).dispatchEvent(new w.Event('change',{bubbles:true}));assert($('launch-summary').textContent.includes(label));}
 $('composer-back').click();assert(!panels[1].hidden);
 w.location.hash='#history';w.dispatchEvent(new w.HashChangeEvent('hashchange'));assert.equal(links[2].getAttribute('aria-current'),'page');assert.equal(d.body.dataset.view,'history');
 w.location.hash='#batch-monitor';w.dispatchEvent(new w.HashChangeEvent('hashchange'));assert(!$('queue-empty').hidden);

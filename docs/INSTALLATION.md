@@ -56,3 +56,17 @@ Pour corriger une installation existante, depuis le contexte où son Python fonc
 ```
 
 Les erreurs de réouverture sont consignées dans `.local/tray-error.log`. Les erreurs de démarrage du serveur et de la fenêtre se trouvent dans `.local/server-error.log` et `.local/desktop-error.log`.
+
+
+## Moteur Canvas local
+
+Les directions Scènes isométriques, Tableau blanc et Swiss Motion utilisent Playwright et son Chromium associé. Sous Windows, `Installer.ps1` installe les deux. Pour mettre à niveau une installation existante, relancer `Installer.ps1 -SkipModels` afin de conserver les modèles déjà téléchargés.
+
+Dans l’environnement Python du studio, installation manuelle :
+
+```powershell
+.venv/Scripts/python.exe -m pip install -r requirements.txt -c requirements-lock.txt
+.venv/Scripts/python.exe -m playwright install chromium
+```
+
+Sous Linux, après installation des dépendances Python, exécuter `python -m playwright install --with-deps chromium`. Le téléchargement du navigateur n’est requis qu’à l’installation ou lors d’une mise à jour de sa version. Les rendus utilisent ensuite uniquement les ressources locales. Le navigateur de rendu est distinct de WebView2, qui affiche la fenêtre Windows de Bobine.

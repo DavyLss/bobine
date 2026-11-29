@@ -8,7 +8,7 @@
 
 Studio vidéo pédagogique en français, exécuté sur le poste : scénario IA, voix masculine, féminine ou dialogue Duo, sous-titres synchronisés et animations. Interface simple : titre, description, charte, durée moyenne, format, puis génération avec suivi et historique.
 
-Quatre directions réutilisables : **Atelier sombre**, **Éditorial clair**, **Carnet animé** et **Papier découpé**. La dernière charte utilisée est mémorisée. Formats **Reel 1080 × 1920** et **Standard 1920 × 1080**, 30 images/s, MP4 H.264/AAC.
+Sept directions réutilisables : **Atelier sombre**, **Éditorial clair**, **Carnet animé**, **Papier découpé**, **Scènes isométriques**, **Tableau blanc** et **Swiss Motion**. La dernière charte utilisée est mémorisée. Formats **Reel 1080 × 1920** et **Standard 1920 × 1080**, 30 images/s, MP4 H.264/AAC.
 
 ## Directions visuelles
 
@@ -18,8 +18,15 @@ Quatre directions réutilisables : **Atelier sombre**, **Éditorial clair**, **C
 | Éditorial clair | Fond lumineux, cartes et apparitions animées | `light` | [Règles](docs/chartes/Clair/Charte-reutilisable.md) |
 | Carnet animé | Papier et encre, titres éditoriaux, guide optique | `carnet` | [Règles](docs/chartes/CARNET-ANIME.md) |
 | Papier découpé | Collage, bandeaux découpés, objets en mouvement et oiseau origami | `papier` | [Règles](docs/chartes/PAPIER-DECOUPE.md) |
+| Scènes isométriques | Personnages, stations et objets transmis en perspective | `isometrique` | [Règles](docs/chartes/DIRECTIONS-CANVAS.md) |
+| Tableau blanc | Dessins progressifs et schémas au marqueur | `tableau` | [Règles](docs/chartes/DIRECTIONS-CANVAS.md) |
+| Swiss Motion | Grille, typographie et formes animées | `swiss` | [Règles](docs/chartes/DIRECTIONS-CANVAS.md) |
 
-Les quatre directions fonctionnent en Reel et standard, avec les voix homme, femme ou Duo. Le rendu reste local. Le mode Duo alterne les deux voix de référence sans afficher le nom des intervenants.
+Les sept directions fonctionnent en Reel et standard, avec les voix homme, femme ou Duo. Le rendu reste local. Le mode Duo alterne les deux voix de référence sans afficher le nom des intervenants.
+
+**Nouvelles directions Canvas** : images extraites de trois exports locaux. Le moteur isométrique et les personnages réutilisent du code MIT de Lemo-Opuscar ; les trois modèles sont adaptés au scénario et aux voix de Bobine.
+
+![Scènes isométriques, Tableau blanc et Swiss Motion](docs/screenshots/directions-canvas.jpg)
 
 **Papier découpé : image extraite d'un export local**, avec sous-titres synchronisés et personnage original.
 
@@ -27,9 +34,9 @@ Les quatre directions fonctionnent en Reel et standard, avec les voix homme, fem
 
 ## Aperçu du studio
 
-**Choix des quatre directions**, capture du 21 novembre 2026 :
+**Sélection des nouvelles directions**, capture du 29 novembre 2026 :
 
-![Choix de Papier découpé dans La réalisation, avec les quatre directions et l'aperçu de charte](docs/screenshots/directions.jpg)
+![Choix des directions Scènes isométriques, Tableau blanc et Swiss Motion dans La réalisation](docs/screenshots/directions-canvas-ui.jpg)
 
 Les captures suivantes datent du 15 novembre 2026.
 
@@ -63,7 +70,7 @@ cd bobine
 
 Ouvrir **http://127.0.0.1:8510/**. Si PowerShell bloque les scripts, ne pas modifier sa politique sans comprendre la règle du poste : les commandes Python équivalentes sont dans [INSTALLATION.md](docs/INSTALLATION.md).
 
-`Installer.ps1 -SkipModels` installe seulement les dépendances. `Installer.ps1 -Python 'C:/chemin/python.exe'` sélectionne explicitement un Python 3.11. Les deux environnements Python isolent les dépendances du studio et celles de Qwen.
+`Installer.ps1 -SkipModels` installe seulement les dépendances. `Installer.ps1 -Python 'C:/chemin/python.exe'` sélectionne explicitement un Python 3.11. Les deux environnements Python isolent les dépendances du studio et celles de Qwen. L’installation récupère également un Chromium dédié aux trois directions Canvas via Playwright, indépendamment de votre navigateur. Prévoir plusieurs centaines de Mo supplémentaires ; le rendu fonctionne ensuite hors ligne.
 
 ## Utilisation
 
@@ -80,7 +87,7 @@ Choisir **Importer un CSV** pour charger un fichier UTF-8. Le fichier est vérif
 
 Colonnes : `titre, description, charte, duree, format, voix` (les noms anglais `title, description, theme, duration, format, voice` sont aussi acceptés). Seuls titre et description sont obligatoires. Une cellule de réglage vide reprend la valeur commune ; une cellule remplie remplace cette valeur pour la ligne. Séparateurs acceptés : virgule, point-virgule et tabulation. Encadrer de guillemets les descriptions contenant le séparateur ou des retours à la ligne.
 
-Valeurs : charte `dark`/`light`/`carnet`/`papier` (ou `sombre`/`clair`/`carnet animé`/`papier découpé`), durée entière de 15 à 180 secondes, format `reel`/`standard` (ou `9:16`/`16:9`), voix `Narrateur-Homme-01`, `Narratrice-Femme-01` ou `Duo-Homme-Femme` (alias CSV `homme` / `femme` / `duo`). Les deux profils synthétiques sont locaux et réutilisables. Les fichiers sont limités à 1 Mo et 500 vidéos ; toute erreur bloque le lot avant sa mise en file, sans génération partielle.
+Valeurs : charte `dark`, `light`, `carnet`, `papier`, `isometrique`, `tableau`, `swiss` (alias français acceptés, dont `scènes isométriques` et `tableau blanc`), durée entière de 15 à 180 secondes, format `reel`/`standard` (ou `9:16`/`16:9`), voix `Narrateur-Homme-01`, `Narratrice-Femme-01` ou `Duo-Homme-Femme` (alias CSV `homme` / `femme` / `duo`). Les deux profils synthétiques sont locaux et réutilisables. Les fichiers sont limités à 1 Mo et 500 vidéos ; toute erreur bloque le lot avant sa mise en file, sans génération partielle.
 
 Le panneau **Suivi des lots** affiche les vidéos dans l'ordre, l'étape courante, la progression globale, les succès, échecs et annulations, puis les liens de téléchargement. Le suivi automatique peut être désactivé pour consulter une autre vidéo. Tous les lots partagent la même file FIFO et **une seule vidéo est calculée à la fois** (500 vidéos actives/en attente au maximum).
 

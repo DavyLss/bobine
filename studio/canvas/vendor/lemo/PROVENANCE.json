@@ -1,0 +1,22 @@
+{
+  "repository": "https://github.com/lemomo-ai/lemo-opuscar",
+  "revision": "439b98af08b04400f8fd8a8dd19cd773c0c96532",
+  "modification": "Copyright header added; source code otherwise unchanged. No style prompts, films, music, fonts or voice tracks included.",
+  "files": {
+    "engine.js": {
+      "source": "styles/isometric-picture-book/demo/engine.js",
+      "sha256": "0f39aee5591b4bcd17d5416e85b1a39c7e6756ab10bd121edd0807734792e7ca",
+      "license": "MIT"
+    },
+    "kit.js": {
+      "source": "styles/isometric-picture-book/demo/kit.js",
+      "sha256": "af1cade125747dc2e14af83256e38ba4b442b9c652ea25308cff8322ad854c38",
+      "license": "MIT"
+    },
+    "lib.js": {
+      "source": "core/lib.js",
+      "sha256": "3da2b7b11aa106512c4fd202498b5fec4023e5f3dd5642e4b02d5805b8ff1708",
+      "license": "MIT"
+    }
+  }
+}
