@@ -6,7 +6,7 @@
     "test": "node scripts/check_ui.cjs && node scripts/check_social_ui.cjs && node scripts/check_design.cjs && node scripts/check_planner_ui.cjs && node scripts/check_activity_ui.cjs"
   },
   "devDependencies": {
-    "jsdom": "31.0.1"
+    "jsdom": "31.1.0"
   },
   "license": "MIT"
 }
